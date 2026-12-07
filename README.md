@@ -1,5 +1,10 @@
 # Hackier
 
+- **Live:** https://hackier.alankrit.dev
+- **Repo:** https://github.com/alankritkhatri/Hackier-Agent
+- **Ready-made guides:** https://hackier.alankrit.dev/guides
+- **Time per new guide:** about 3–5 minutes. Rate limits on Kimi, Exa and Firecrawl add to it; higher plans would cut that down.
+
 Hackier researches how to register an OAuth app with a third-party provider (Notion, Box, Mercury…) and get it approved, then turns what it finds into a step-by-step guide. Every step cites the page it came from, and code checks the citations before you see them.
 
 A guide has:
@@ -108,7 +113,8 @@ curl http://localhost:8000/api/health
 
 ## Project layout
 
-### Backend (`backend/app/`)
+<details>
+<summary><b>Backend</b> (<code>backend/app/</code>)</summary>
 
 | File | Role |
 |---|---|
@@ -124,7 +130,10 @@ curl http://localhost:8000/api/health
 | `exa.py`, `firecrawl.py`, `suggest.py` | Search, page reading, search-bar suggestions |
 | `config.py`, `ratelimit.py`, `progress.py`, `urls.py` | Settings, Kimi pacing, progress events, URL helpers |
 
-### Frontend (`frontend/src/`)
+</details>
+
+<details>
+<summary><b>Frontend</b> (<code>frontend/src/</code>)</summary>
 
 | File | Role |
 |---|---|
@@ -139,7 +148,10 @@ curl http://localhost:8000/api/health
 | `lib/guide.ts` | Cleaning up guide JSON from the server, Markdown export |
 | `lib/agentPrompt.ts`, `templates/*.md` | Builds the two agent prompts from a guide |
 
-### Database
+</details>
+
+<details>
+<summary><b>Database</b></summary>
 
 Tables are created on first start, with row-level security turned on and no policies, so Supabase's public API can't read them; only the backend can.
 
@@ -151,3 +163,5 @@ Tables are created on first start, with row-level security turned on and no poli
 | `guide_sources` | Which pages each guide was written from, and whether it cites them |
 | `source_chunks` | Page text in chunks, with embeddings and full-text indexes, for the chat |
 | `chat_messages` | Chat history per guide and browser session |
+
+</details>
