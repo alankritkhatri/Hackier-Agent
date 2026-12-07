@@ -313,7 +313,8 @@ def format_docs(docs: list[Doc], start: int = 1) -> str:
 
 
 def research_settings() -> OpenAIChatModelSettings:
-    return OpenAIChatModelSettings(openai_reasoning_effort=get_settings().kimi_reasoning_effort, max_tokens=16000)  # type: ignore[typeddict-item]
+    s = get_settings()
+    return OpenAIChatModelSettings(openai_reasoning_effort=s.kimi_reasoning_effort, max_tokens=s.kimi_max_tokens)  # type: ignore[typeddict-item]
 
 
 def check_settings() -> OpenAIChatModelSettings:

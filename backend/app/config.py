@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     kimi_base_url: str = "https://api.moonshot.ai/v1"
     kimi_model: str = "kimi-k3"
     kimi_reasoning_effort: str = "medium"  # low | medium | high | max, used when writing the guide
+    kimi_max_tokens: int = 32000  # output cap when writing the guide; reasoning counts against it
     kimi_rpm: int = 3  # requests per minute for your tier
     kimi_concurrency: int = 1  # requests in flight at once for your tier
 
