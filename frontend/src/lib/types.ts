@@ -106,6 +106,8 @@ export interface Guide {
   conflicts: { topic: string; claims: { value: string; source: string }[]; advice: string }[];
   /** Tips from Reddit, GitHub issues, Stack Overflow, YouTube and blogs; empty for older guides. */
   community_tips: { tip: string; source: string; kind: CommunityKind }[];
+  /** The setup journey for this provider; guides written before it existed get one built from their steps. */
+  setup_flow: SetupFlow;
   /** The whole journey in 4-6 phases; empty for guides written before phases existed. */
   process: { title: string; steps: number[] }[];
   steps: Step[];
@@ -126,6 +128,19 @@ export interface Guide {
   sources: { title: string; url: string; accessed: string }[];
   /** Found by the pipeline, not the model; empty for older guides. */
   support: Support;
+}
+
+export type FlowKind = "standard" | "pkce" | "broker" | "app_install" | "client_credentials" | "device" | "other";
+export type FlowRole = "you" | "console" | "your_app" | "broker" | "review" | "users" | "other";
+
+export interface SetupFlow {
+  kind: FlowKind;
+  headline: string;
+  /** steps: guide step numbers that set up this actor or build this arrow (links to the steps below). */
+  actors: { id: string; label: string; role: FlowRole; domain: string; chips: string[]; steps: number[] }[];
+  links: { from: string; to: string; label: string; chip: string; steps: number[] }[];
+  /** Built in the browser from the OAuth details (older guides), not written by the model. */
+  derived: boolean;
 }
 
 export interface Support {

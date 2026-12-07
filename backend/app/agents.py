@@ -183,6 +183,16 @@ Rules:
   marketplace, review wait), e.g. "Create a public connection in Developer portal" or "Live after 5-10
   business days of review". Skip review phases the provider does not have. "steps" lists the step numbers
   each phase covers; every step belongs to exactly one phase.
+- "setup_flow" is a diagram of the SETUP journey for THIS provider, not the runtime sign-in: where the
+  developer goes and what moves between places, in order. Actors are you (the developer), the provider's
+  developer console, your app (the codebase), any broker dashboard, the review or marketplace, and your users
+  once live. Links are hand-offs, e.g. you -> console "Create the integration" (steps [1]), console -> your app
+  "Copy credentials" with chip "Client ID + secret", your app -> review "Submit for review". Pick the real
+  "kind": a platform that holds OAuth apps for you (Composio, Nango, Merge, Paragon) is "broker" (e.g. you ->
+  Composio dashboard "Create auth config", Composio -> your app "API key"); an app installed into a workspace
+  or org is "app_install". Chips use the provider's own words. "steps" on actors and links are the guide step
+  numbers done there, so the diagram links to them; every step appears on at least one actor or link.
+  "domain" is a real domain from the documents, for the logo.
 - Every glossary "term" must appear verbatim in at least one step's title or detail.
 - "draft_email_to_provider" is a short, polite email asking about anything the documents did not answer.
 - "sources": every document you used.

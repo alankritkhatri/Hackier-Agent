@@ -295,6 +295,22 @@ export async function listGuides(limit = 8): Promise<GuideListItem[]> {
   }
 }
 
+/** The saved guide for this product, or null (none saved, demo mode, or any failure). */
+export async function findSaved(product: Product, signal?: AbortSignal): Promise<SavedGuide | null> {
+  try {
+    const r = await fetch(`${API}/api/guides/lookup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ product }),
+      signal,
+    });
+    return r.ok ? await r.json() : null;
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") throw e;
+    return null;
+  }
+}
+
 export async function getGuide(id: string): Promise<SavedGuide> {
   const r = await fetch(`${API}/api/guides/${encodeURIComponent(id)}`);
   if (!r.ok)

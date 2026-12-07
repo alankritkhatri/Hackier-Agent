@@ -26,6 +26,9 @@ A guide has:
 - I set up an OAuth app for GitHub and Notion myself before starting the project, to understand the pain points, use cases and problem statements.
 - Built a chatbot as well, to help if anyone is stuck at some step or has particular questions about the whole guide.
 - Researched support emails and key support people, with their LinkedIn profiles and emails, and a draft email for faster access to support.
+- Setup steps in agent research pipeline to check if some key deatils have updated recently which arent documented widely
+- Generated setup flow diagram for better readability and top down view of the process
+ 
 
 ## Limitations
 

@@ -1,10 +1,10 @@
 // Guide model: normalize untrusted JSON, export to Markdown, and encode share links.
 import { SNIPPET_LANGUAGES } from "./types";
-import type { Confidence, EndpointCheck, Guide, Product, RawGuide, Sensitivity, SnippetLanguage, Tri, Where, Who } from "./types";
+import type { Confidence, EndpointCheck, FlowKind, FlowRole, Guide, Product, RawGuide, Sensitivity, SetupFlow, SnippetLanguage, Tri, Where, Who } from "./types";
 
 /** Markdown code-fence names, where they differ from ours. */
 const FENCE: Partial<Record<SnippetLanguage, string>> = { curl: "bash", csharp: "csharp" };
-import { shortUrl } from "./url";
+import { hostOf, shortUrl } from "./url";
 
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : v == null || v === "" ? [] : [v]);
 
@@ -65,6 +65,96 @@ export function localhostText(g: Guide): { short: string; long: string } {
   return { short: "Not stated", long: "Not stated in the docs. Try http://localhost first; if it's rejected, use a public HTTPS URL" };
 }
 
+const FLOW_KINDS: readonly FlowKind[] = ["standard", "pkce", "broker", "app_install", "client_credentials", "device", "other"];
+const FLOW_ROLES: readonly FlowRole[] = ["you", "console", "your_app", "broker", "review", "users", "other"];
+const clip = (v: unknown, n: number) => str(v, "").trim().slice(0, n);
+/** "notion.com", "https://www.notion.com/x" → "notion.com"; anything else → "". */
+const domainOf = (d: string) => (d && !/\s/.test(d) ? hostOf(/^https?:\/\//i.test(d) ? d : `https://${d}`) : "");
+
+type Flow = SetupFlow;
+type StepMeta = { n: number; title: string; where: Where };
+const nums = (v: unknown, max: number) =>
+  [...new Set(arr(v).map(Number).filter((k) => Number.isInteger(k) && k >= 1 && k <= max))].sort((a, b) => a - b).slice(0, 4);
+
+/** The setup diagram: the model's, cleaned up, or for older guides (or a broken one) one built from the steps. */
+function setupFlow(raw: any, product: Partial<Product>, o: any, m: any, rawSteps: unknown[]): Flow { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const steps: StepMeta[] = rawSteps.filter(Boolean).map((x: any, i) => ({ n: i + 1, title: str(x?.title, ""), where: whereOf(x) })); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const max = steps.length;
+  const f = raw && typeof raw === "object" ? raw : {};
+  const actors = arr(f.actors)
+    .filter((a: any) => a && clip(a.id, 40) && clip(a.label, 40)) // eslint-disable-line @typescript-eslint/no-explicit-any
+    .slice(0, 5)
+    .map((a: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+      id: clip(a.id, 40),
+      label: clip(a.label, 40),
+      role: oneOf<FlowRole>(a.role, FLOW_ROLES, "other"),
+      domain: domainOf(clip(a.domain, 120)),
+      chips: arr(a.chips).map((c) => clip(c, 30)).filter(Boolean).slice(0, 3),
+      steps: nums(a.steps, max),
+    }));
+  const ids = new Set(actors.map((a) => a.id));
+  const links = arr(f.links)
+    .filter((l: any) => l && ids.has(clip(l.from_actor ?? l.from, 40)) && ids.has(clip(l.to_actor ?? l.to, 40))) // eslint-disable-line @typescript-eslint/no-explicit-any
+    .slice(0, 8)
+    .map((l: any) => ({ // eslint-disable-line @typescript-eslint/no-explicit-any
+      from: clip(l.from_actor ?? l.from, 40),
+      to: clip(l.to_actor ?? l.to, 40),
+      label: clip(l.label, 60),
+      chip: clip(l.chip, 30),
+      steps: nums(l.steps, max),
+    }));
+  if (actors.length < 2 || !links.length) return derivedFlow(product, o, m, steps);
+  const flow: Flow = { kind: oneOf<FlowKind>(f.kind, FLOW_KINDS, "other"), headline: clip(f.headline, 160), actors, links, derived: false };
+  if ([...actors, ...links].some((x) => x.steps.length)) return flow;
+  // No step numbers: each place gets the steps done there.
+  const at = (w: Where) => steps.filter((s) => s.where === w).map((s) => s.n).slice(0, 4);
+  const firstOf = (role: FlowRole) => actors.find((a) => a.role === role);
+  const home: [FlowRole | undefined, Where][] = [[(firstOf("broker") ?? firstOf("console"))?.role, "console"], ["your_app", "code"], ["review", "review"]];
+  for (const [role, w] of home) {
+    const a = role && firstOf(role);
+    if (a) a.steps = at(w);
+  }
+  return flow;
+}
+
+/** For guides written before the diagram existed: you → console → your app → review → users, from where each step happens. */
+function derivedFlow(product: Partial<Product>, o: any, m: any, steps: StepMeta[]): Flow { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const name = str(product.name, "Provider");
+  const portal = hostOf(product.developer_portal || "") || hostOf(product.website || "");
+  const pkce = /^(yes|required|supported)/i.test(str(o?.pkce, ""));
+  const firstCode = steps.find((s) => s.where === "code")?.n ?? Infinity;
+  const ns = (pred: (s: StepMeta) => boolean) => steps.filter(pred).map((s) => s.n);
+  const setup = ns((s) => s.where === "console" && s.n < firstCode);
+  const launch = ns((s) => s.where === "console" && s.n > firstCode);
+  const code = ns((s) => s.where === "code");
+  const review = ns((s) => s.where === "review");
+  const market = m && typeof m === "object" && m.exists === true;
+  const hasReview = review.length > 0 || market;
+  const reviewLabel = market ? clip(m.name, 30) || "Marketplace" : `${name} review`;
+  const actors: Flow["actors"] = [
+    { id: "you", label: "You", role: "you", domain: "", chips: [], steps: [] },
+    { id: "console", label: `${name} console`, role: "console", domain: portal, chips: ["Redirect URI", "Scopes"], steps: launch },
+    { id: "app", label: "Your app", role: "your_app", domain: "", chips: pkce ? ["Client ID", "PKCE"] : ["Client ID", "Client secret"], steps: code },
+  ];
+  const links: Flow["links"] = [
+    { from: "you", to: "console", label: "Register the app", chip: "", steps: setup },
+    { from: "console", to: "app", label: "Copy credentials", chip: pkce ? "Client ID" : "Client ID + secret", steps: [] },
+  ];
+  if (hasReview) {
+    actors.push({ id: "review", label: reviewLabel, role: "review", domain: hostOf(str(m?.url, "")) || portal, chips: [], steps: review });
+    links.push({ from: "app", to: "review", label: "Submit for review", chip: "", steps: [] });
+  }
+  actors.push({ id: "users", label: "Your users", role: "users", domain: "", chips: [], steps: [] });
+  links.push({ from: hasReview ? "review" : "app", to: "users", label: hasReview ? "Approved, goes live" : "Go live", chip: "", steps: [] });
+  return {
+    kind: pkce ? "pkce" : "standard",
+    headline: `Register in the ${name} console, add the credentials to your app${hasReview ? ", then pass review" : ""}.`,
+    actors,
+    links,
+    derived: true,
+  };
+}
+
 export function normalize(g: RawGuide | null | undefined, fallbackProduct: Partial<Product> = {}): Guide {
   g = g && typeof g === "object" ? g : {};
   const product = { ...fallbackProduct, ...(g.product || {}) };
@@ -104,6 +194,7 @@ export function normalize(g: RawGuide | null | undefined, fallbackProduct: Parti
       token_url_check: check(o.token_url_check),
       endpoints_from_discovery: o.endpoints_from_discovery === true,
     },
+    setup_flow: setupFlow(g.setup_flow, product, o, m, arr(g.steps)),
     process: arr(g.process)
       .filter((x: any) => x && str(x.title, ""))
       .slice(0, 6)

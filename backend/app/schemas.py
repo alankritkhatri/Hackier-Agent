@@ -111,6 +111,55 @@ class OAuthDetails(BaseModel):
     endpoints_from_discovery: SkipJsonSchema[bool] = False
 
 
+FlowKind = Literal["standard", "pkce", "broker", "app_install", "client_credentials", "device", "other"]
+
+
+class FlowActor(BaseModel):
+    """One box in the setup diagram: a person or place the developer works with while setting the app up."""
+
+    id: str = Field(description="Short lowercase id used by links, e.g. 'you', 'console', 'app', 'review', 'users'.")
+    label: str = Field(description="At most 3 words, e.g. 'You', 'Notion developer portal', 'Your app', 'Composio dashboard', 'Marketplace review'.")
+    role: Literal["you", "console", "your_app", "broker", "review", "users", "other"] = Field(
+        default="other",
+        description="you: the developer. console: the provider's developer portal. your_app: the developer's codebase. "
+        "broker: a platform in between (e.g. Composio dashboard). review: the provider's review or marketplace. users: real users once live.",
+    )
+    domain: str = Field(
+        default="",
+        description="The actor's own website domain, for its logo, e.g. 'notion.com', 'composio.dev'. '' for you, your app and users.",
+    )
+    chips: list[str] = Field(
+        default_factory=list,
+        description="0-3 things set up or kept here, each at most 3 words, e.g. 'Client ID', 'Redirect URI', 'Auth config', 'API key'.",
+    )
+    steps: list[int] = Field(default_factory=list, description="Numbers of the guide steps done here.")
+
+
+class FlowLink(BaseModel):
+    """One hand-off in the setup, in the order it happens."""
+
+    from_actor: str = Field(description="id of the actor the arrow starts at.")
+    to_actor: str = Field(description="id of the actor it points to.")
+    label: str = Field(description="The setup action, at most 5 words, e.g. 'Create the integration', 'Copy credentials', 'Submit for review'.")
+    chip: str = Field(default="", description="What is handed over, at most 3 words, e.g. 'Client ID + secret', 'API key', 'Listing'. '' if nothing.")
+    steps: list[int] = Field(default_factory=list, description="Numbers of the guide steps this hand-off happens in.")
+
+
+class SetupFlow(BaseModel):
+    """The SETUP journey for THIS provider (not the runtime sign-in): drawn as a diagram above the agent setup."""
+
+    kind: FlowKind = Field(
+        default="standard",
+        description="standard: register an OAuth app, get a client ID and secret. pkce: public client, no secret. "
+        "broker: set up through a platform (e.g. Composio, Nango, Merge) that holds the OAuth apps; your app uses its API key. "
+        "app_install: the app is installed into a workspace or org (e.g. GitHub App, Slack app). "
+        "client_credentials: server-to-server, no user. device: device code for TVs and CLIs. other.",
+    )
+    headline: str = Field(default="", description="One sentence, at most 14 words, on how this setup goes, e.g. 'Create an auth config in Composio, then call it with an API key.'")
+    actors: list[FlowActor] = Field(default_factory=list, description="2-5 actors, in the order the developer first touches them.")
+    links: list[FlowLink] = Field(default_factory=list, description="3-7 hand-offs in the order they happen.")
+
+
 class FormField(BaseModel):
     """One field the developer fills in on the provider's form in this step."""
 
@@ -295,6 +344,7 @@ class Guide(BaseModel):
     product: Product
     summary: Summary
     oauth: OAuthDetails
+    setup_flow: SetupFlow = Field(default_factory=SetupFlow)
     process: list[Phase] = Field(
         default_factory=list,
         description="The whole journey in 4-6 ordered phases, from registering the app to real users signing in.",

@@ -4,6 +4,7 @@ POST /api/identify   SSE: progress events, then `result` (IdentifyResult) or `er
 POST /api/check      SSE: progress events, then `result` (OAuthCheck): does the product offer OAuth?
 POST /api/research   SSE: progress events, `partial` (the guide as it is written), then `result` (SavedGuide) or `error`
 GET  /api/guides     latest saved guide per provider
+POST /api/guides/lookup the saved guide for a product, or null
 GET  /api/guides/:id one saved guide (share links)
 GET  /api/health     live mode, model, database status
 
@@ -240,6 +241,12 @@ async def chat_history(guide_id: UUID, session_id: str) -> list[dict]:
 @app.get("/api/guides")
 async def list_guides(limit: int = 8) -> list[GuideListItem]:
     return await db.recent_guides(min(max(limit, 1), 50))
+
+
+@app.post("/api/guides/lookup")
+async def lookup_guide(body: CheckRequest) -> SavedGuide | None:
+    """The saved guide for this product, if one is recent enough to reuse; null otherwise."""
+    return await db.latest_guide(body.product, settings.cache_days)
 
 
 @app.get("/api/guides/{guide_id}")

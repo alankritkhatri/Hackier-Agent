@@ -224,6 +224,33 @@ export default function App() {
     return () => clearInterval(t);
   }, [running, flow.kind === "researching" ? flow.product : null]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ------------------------------------------------------------ 2: confirm, or open the saved guide
+
+  /** A product with a saved guide opens that guide; otherwise show the confirm page. */
+  async function confirmOrOpen(product: Product, hasOthers: boolean, c?: AbortController) {
+    const h = await healthP.current;
+    if (h.live) {
+      const own = c ?? newController();
+      setFlow({ kind: "identifying", status: `Looking for a saved ${product.name} guide…` });
+      setView("flow");
+      try {
+        const saved = await api.findSaved(product, own.signal);
+        if (own.signal.aborted) return;
+        if (saved) {
+          openResult(saved, { fallback: product });
+          toast("Opened saved guide");
+          return;
+        }
+      } catch (e) {
+        if (isAbort(e)) return;
+      } finally {
+        if (!c && controller.current === own) controller.current = null;
+      }
+    }
+    setFlow({ kind: "confirm", product, hasOthers });
+    setView("flow");
+  }
+
   // ------------------------------------------------------------ 1 → 2: identify
 
   async function startSearch(q: string) {
@@ -258,12 +285,7 @@ export default function App() {
           title: `Which “${q}” do you mean?`,
           footer: "None of these?",
         });
-      else
-        setFlow({
-          kind: "confirm",
-          product: cands[0],
-          hasOthers: cands.length > 1,
-        });
+      else await confirmOrOpen(cands[0], cands.length > 1, c);
     } catch (e) {
       if (isAbort(e)) return;
       setFlow({
@@ -283,8 +305,8 @@ export default function App() {
     setQuery(p.name);
     setCandidates([p]);
     setElapsed(0);
-    setFlow({ kind: "confirm", product: p, hasOthers: false });
-    setView("flow");
+    window.scrollTo(0, 0);
+    await confirmOrOpen(p, false);
   }
 
   function refine() {
@@ -451,9 +473,7 @@ export default function App() {
           <Candidates
             candidates={candidates}
             footer={flow.footer}
-            onPick={(p) =>
-              setFlow({ kind: "confirm", product: p, hasOthers: false })
-            }
+            onPick={(p) => confirmOrOpen(p, false)}
             onRefine={refine}
           />
         );

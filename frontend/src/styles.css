@@ -8184,3 +8184,246 @@ main {
 .ck-body > .lh-note {
   margin: 8px 0 0;
 }
+
+/* ================================================================ overall flow (setup diagram, above Agent setup) */
+.sd {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  margin-bottom: var(--s5);
+}
+.sd__card {
+  min-width: 0;
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.sd__head {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s3);
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sd__kind {
+  padding: 2px var(--s2);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.sd__note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-3);
+}
+/* The diagram scrolls inside its own box, both ways, when it is bigger than the card. */
+.sd__scroll {
+  overflow: auto;
+  max-height: 420px;
+  overscroll-behavior: contain;
+  border-radius: var(--r);
+}
+.sd__canvas {
+  position: relative;
+  margin: 0 auto;
+}
+.sd__layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.sd__wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.sd__wires polyline {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+.sd__wires marker path {
+  fill: var(--text-3);
+}
+.sd-group {
+  position: absolute;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, var(--border-strong));
+  border-radius: var(--r);
+}
+.sd-group span {
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.sd-node {
+  position: absolute;
+  z-index: 1;
+  width: 150px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.sd-tile.logo,
+.sd-tile {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-weight: 700;
+}
+.sd-tile.logo img {
+  width: 24px;
+  height: 24px;
+}
+.sd-tile svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sd-tile--your_app {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.sd-tile--you,
+.sd-tile--users {
+  background: var(--surface);
+}
+.sd-node__label {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--text);
+}
+.sd-node__chips {
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 3px;
+}
+.sd-node__note {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-2);
+  background: var(--surface);
+}
+.sd-chip {
+  display: inline-block;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font: 500 10.5px/1.6 var(--mono);
+  white-space: nowrap;
+}
+.sd-chip--on {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent-text);
+}
+.sd-label {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: 150px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+/* On a horizontal line: sit just above it, so the arrow stays visible. */
+.sd-label--above {
+  transform: translate(-50%, calc(-100% - 3px));
+  background: transparent;
+}
+.sd-label__row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 3px 4px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text);
+  text-align: center;
+}
+.sd-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-3);
+  background: var(--surface);
+}
+.sd-steps a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 700 10px var(--font);
+  text-decoration: none;
+}
+.sd-steps a:hover,
+.sd-steps a:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+/* A step the diagram jumped to: a short highlight. */
+.ck-item.is-flash {
+  animation: sd-flash 1.6s var(--ease);
+}
+@keyframes sd-flash {
+  0%,
+  40% {
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media print {
+  .sd__scroll {
+    overflow: visible;
+  }
+}
