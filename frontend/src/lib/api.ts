@@ -1,7 +1,18 @@
 // All calls to the FastAPI backend. Model calls stream server-sent events: "progress" updates go to
 // onProgress, "result" resolves, "error" rejects. In demo mode the bundled Notion sample stands in.
 import { MOCK_NOTION } from "../data/mockNotion";
-import type { GuideListItem, Health, IdentifyResult, OAuthCheck, Product, RawGuide, ProgressEvent, SavedGuide } from "./types";
+import type {
+  GuideListItem,
+  Health,
+  IdentifyResult,
+  OAuthCheck,
+  Product,
+  RawGuide,
+  ProgressEvent,
+  SavedGuide,
+} from "./types";
+
+const API = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 export const SAMPLE_PRODUCT = MOCK_NOTION.product as Product;
 
@@ -14,10 +25,17 @@ type Opts = {
   signal?: AbortSignal;
 };
 
-async function stream<T>(endpoint: string, payload: unknown, { onProgress = () => {}, onPartial, onDelta, signal }: Opts = {}): Promise<T> {
-  const res = await fetch(`/api/${endpoint}`, {
+async function stream<T>(
+  endpoint: string,
+  payload: unknown,
+  { onProgress = () => {}, onPartial, onDelta, signal }: Opts = {},
+): Promise<T> {
+  const res = await fetch(`${API}/api/${endpoint}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "text/event-stream",
+    },
     body: JSON.stringify(payload),
     signal,
   });
@@ -25,7 +43,12 @@ async function stream<T>(endpoint: string, payload: unknown, { onProgress = () =
     let message = `Server error (${res.status})`;
     try {
       const j = await res.json();
-      message = j.error || (Array.isArray(j.detail) ? j.detail.map((d: { msg: string }) => d.msg).join("; ") : j.detail) || message;
+      message =
+        j.error ||
+        (Array.isArray(j.detail)
+          ? j.detail.map((d: { msg: string }) => d.msg).join("; ")
+          : j.detail) ||
+        message;
     } catch {
       /* keep the generic message */
     }
@@ -52,9 +75,11 @@ async function stream<T>(endpoint: string, payload: unknown, { onProgress = () =
       const parsed = JSON.parse(data);
       if (event === "progress") onProgress(parsed);
       else if (event === "partial") onPartial?.(parsed.guide);
-      else if (event === "delta") onDelta?.(parsed.text || "", Boolean(parsed.reset));
+      else if (event === "delta")
+        onDelta?.(parsed.text || "", Boolean(parsed.reset));
       else if (event === "result") return parsed as T;
-      else if (event === "error") throw new Error(parsed.message || "Research failed");
+      else if (event === "error")
+        throw new Error(parsed.message || "Research failed");
     }
   }
   throw new Error("The connection closed before the research finished.");
@@ -63,44 +88,114 @@ async function stream<T>(endpoint: string, payload: unknown, { onProgress = () =
 const sleep = (ms: number, signal?: AbortSignal) =>
   new Promise<void>((resolve, reject) => {
     const t = setTimeout(resolve, ms);
-    signal?.addEventListener("abort", () => (clearTimeout(t), reject(new DOMException("Aborted", "AbortError"))), { once: true });
+    signal?.addEventListener(
+      "abort",
+      () => (
+        clearTimeout(t),
+        reject(new DOMException("Aborted", "AbortError"))
+      ),
+      { once: true },
+    );
   });
 
-export async function identify(query: string, live: boolean, opts: Opts = {}): Promise<IdentifyResult> {
+export async function identify(
+  query: string,
+  live: boolean,
+  opts: Opts = {},
+): Promise<IdentifyResult> {
   if (live) return stream<IdentifyResult>("identify", { query }, opts);
   const { onProgress = () => {}, signal } = opts;
   const label = `Looking up “${query}”`;
   onProgress({ id: "id", label, status: "running" });
   await sleep(500, signal);
   onProgress({ id: "id", label, status: "done" });
-  if (/notion/i.test(query)) return { status: "match", candidates: [MOCK_NOTION.product as Product], sample: true };
+  if (/notion/i.test(query))
+    return {
+      status: "match",
+      candidates: [MOCK_NOTION.product as Product],
+      sample: true,
+    };
   return { status: "demo_only", candidates: [] };
 }
 
 /** Does the product offer OAuth to third-party apps? Demo mode only has the Notion sample, which does. */
-export async function checkOAuth(product: Product, live: boolean, opts: Opts = {}): Promise<OAuthCheck> {
+export async function checkOAuth(
+  product: Product,
+  live: boolean,
+  opts: Opts = {},
+): Promise<OAuthCheck> {
   if (live) return stream<OAuthCheck>("check", { product }, opts);
   const { onProgress = () => {}, signal } = opts;
   const label = `Checking whether ${product.name} supports OAuth`;
   onProgress({ id: "oauth-check", label, status: "running" });
   await sleep(500, signal);
-  onProgress({ id: "oauth-check", label, status: "done", detail: "Yes · OAuth 2.0" });
-  return { status: "yes", methods: ["OAuth 2.0"], reason: "", evidence: "", source: "" };
+  onProgress({
+    id: "oauth-check",
+    label,
+    status: "done",
+    detail: "Yes · OAuth 2.0",
+  });
+  return {
+    status: "yes",
+    methods: ["OAuth 2.0"],
+    reason: "",
+    evidence: "",
+    source: "",
+  };
 }
 
-export async function research(product: Product, live: boolean, opts: Opts & { refresh?: boolean; notes?: string } = {}): Promise<SavedGuide> {
+export async function research(
+  product: Product,
+  live: boolean,
+  opts: Opts & { refresh?: boolean; notes?: string } = {},
+): Promise<SavedGuide> {
   const { refresh = false, notes = "", ...rest } = opts;
-  if (live) return stream<SavedGuide>("research", { product, refresh, notes: notes.trim().slice(0, 1000) }, rest);
+  if (live)
+    return stream<SavedGuide>(
+      "research",
+      { product, refresh, notes: notes.trim().slice(0, 1000) },
+      rest,
+    );
 
   // Same ids and detail format as the backend, so the onboarding panel behaves the same in demo mode.
   const { onProgress = () => {}, onPartial, signal } = rest;
   const steps: [string, string, number, string?][] = [
-    ["q-setup", "Reading Notion's OAuth setup docs", 900, "3 pages · developers.notion.com"],
-    ["q-scopes", "Reading Notion's scopes and permissions reference", 700, "2 pages · developers.notion.com"],
-    ["q-market", "Checking Notion's marketplace and listing rules", 800, "2 pages · notion.com, developers.notion.com"],
-    ["q-review", "Checking Notion's app review and verification process", 700, "2 pages · developers.notion.com"],
-    ["q-changes", "Scanning Notion's changelog for OAuth changes", 600, "1 page · developers.notion.com"],
-    ["q-community", "Looking for community reports on the review process", 700, "2 pages · stackoverflow.com, reddit.com"],
+    [
+      "q-setup",
+      "Reading Notion's OAuth setup docs",
+      900,
+      "3 pages · developers.notion.com",
+    ],
+    [
+      "q-scopes",
+      "Reading Notion's scopes and permissions reference",
+      700,
+      "2 pages · developers.notion.com",
+    ],
+    [
+      "q-market",
+      "Checking Notion's marketplace and listing rules",
+      800,
+      "2 pages · notion.com, developers.notion.com",
+    ],
+    [
+      "q-review",
+      "Checking Notion's app review and verification process",
+      700,
+      "2 pages · developers.notion.com",
+    ],
+    [
+      "q-changes",
+      "Scanning Notion's changelog for OAuth changes",
+      600,
+      "1 page · developers.notion.com",
+    ],
+    [
+      "q-community",
+      "Looking for community reports on the review process",
+      700,
+      "2 pages · stackoverflow.com, reddit.com",
+    ],
     ["collect", "Collected 10 pages (8 official)", 200],
     ["write", "Writing the guide from the sources", 1000],
   ];
@@ -111,19 +206,31 @@ export async function research(product: Product, live: boolean, opts: Opts & { r
       const g = structuredClone(MOCK_NOTION) as RawGuide;
       const { product, summary, oauth, process } = g;
       for (let n = 0; n <= g.steps.length; n++) {
-        onPartial({ product, summary, oauth, process, steps: g.steps.slice(0, n) });
+        onPartial({
+          product,
+          summary,
+          oauth,
+          process,
+          steps: g.steps.slice(0, n),
+        });
         await sleep(450, signal);
       }
     }
     await sleep(ms, signal);
     onProgress({ id, label, status: "done", detail });
   }
-  return { id: null, created_at: null, cached: false, model: "sample", guide: structuredClone(MOCK_NOTION) };
+  return {
+    id: null,
+    created_at: null,
+    cached: false,
+    model: "sample",
+    guide: structuredClone(MOCK_NOTION),
+  };
 }
 
 export async function health(): Promise<Health> {
   try {
-    const r = await fetch("/api/health", { cache: "no-store" });
+    const r = await fetch(`${API}/api/health`, { cache: "no-store" });
     if (!r.ok) throw new Error();
     const j = await r.json();
     return { live: Boolean(j.live), db: Boolean(j.db), model: j.model };
@@ -133,9 +240,14 @@ export async function health(): Promise<Health> {
 }
 
 /** Products matching what the user is typing. Empty on any failure (demo mode, offline, slow). */
-export async function suggest(q: string, signal?: AbortSignal): Promise<{ name: string; domain: string }[]> {
+export async function suggest(
+  q: string,
+  signal?: AbortSignal,
+): Promise<{ name: string; domain: string }[]> {
   try {
-    const r = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`, { signal });
+    const r = await fetch(`${API}/api/suggest?q=${encodeURIComponent(q)}`, {
+      signal,
+    });
     return r.ok ? await r.json() : [];
   } catch {
     return [];
@@ -144,7 +256,7 @@ export async function suggest(q: string, signal?: AbortSignal): Promise<{ name: 
 
 export async function listGuides(limit = 8): Promise<GuideListItem[]> {
   try {
-    const r = await fetch(`/api/guides?limit=${limit}`);
+    const r = await fetch(`${API}/api/guides?limit=${limit}`);
     return r.ok ? await r.json() : [];
   } catch {
     return [];
@@ -152,8 +264,13 @@ export async function listGuides(limit = 8): Promise<GuideListItem[]> {
 }
 
 export async function getGuide(id: string): Promise<SavedGuide> {
-  const r = await fetch(`/api/guides/${encodeURIComponent(id)}`);
-  if (!r.ok) throw new Error(r.status === 404 ? "That guide no longer exists." : `Server error (${r.status})`);
+  const r = await fetch(`${API}/api/guides/${encodeURIComponent(id)}`);
+  if (!r.ok)
+    throw new Error(
+      r.status === 404
+        ? "That guide no longer exists."
+        : `Server error (${r.status})`,
+    );
   return r.json();
 }
 
@@ -176,13 +293,24 @@ export interface ChatPayload {
   guide: RawGuide | null;
   session_id: string;
   message: string;
-  ui: { web_prompt: string; code_prompt: string; done_steps: number[]; step: number | null };
+  ui: {
+    web_prompt: string;
+    code_prompt: string;
+    done_steps: number[];
+    step: number | null;
+  };
   history: { role: string; content: string }[];
 }
 
-export const chat = (payload: ChatPayload, opts: Opts = {}) => stream<ChatAnswer>("chat", payload, opts);
+export const chat = (payload: ChatPayload, opts: Opts = {}) =>
+  stream<ChatAnswer>("chat", payload, opts);
 
-export async function chatHistory(guideId: string, sessionId: string): Promise<ChatMessage[]> {
-  const r = await fetch(`/api/chat/history?guide_id=${encodeURIComponent(guideId)}&session_id=${encodeURIComponent(sessionId)}`);
+export async function chatHistory(
+  guideId: string,
+  sessionId: string,
+): Promise<ChatMessage[]> {
+  const r = await fetch(
+    `${API}/api/chat/history?guide_id=${encodeURIComponent(guideId)}&session_id=${encodeURIComponent(sessionId)}`,
+  );
   return r.ok ? r.json() : [];
 }

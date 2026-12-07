@@ -6831,23 +6831,6 @@ main {
   font-family: var(--mono);
   font-size: 12px;
 }
-.ap__opt input::placeholder {
-  color: var(--text-3);
-  opacity: 1;
-}
-/* Not filled in yet: a dashed accent border asks for a value. */
-.ap__opt input.is-empty {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
-  background: var(--surface);
-}
-.ap__hint {
-  font-size: 11px;
-  font-weight: 400;
-  text-transform: none;
-  letter-spacing: 0;
-  color: var(--text-3);
-}
 .ap__opt select:focus-visible,
 .ap__opt input:focus-visible {
   outline: 2px solid var(--accent);
@@ -6942,7 +6925,6 @@ main {
   cursor: pointer;
 }
 .ck-body {
-  flex: 1; /* full row width, so the step's header reaches the right edge */
   min-width: 0;
   display: grid;
   gap: var(--s2);
@@ -7480,11 +7462,9 @@ main {
 .ck-ask:hover {
   color: var(--text);
 }
-/* "Stuck here? Ask" in the step's bottom-right corner. */
 .ck-foot {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: baseline;
   gap: var(--s4);
 }
@@ -7571,9 +7551,6 @@ main {
   color: var(--text);
   white-space: pre;
   tab-size: 2;
-  /* Show code as typed: no "!=" drawn as one symbol. */
-  font-variant-ligatures: none;
-  font-feature-settings: "liga" 0, "calt" 0;
 }
 .code__k {
   color: #d9577a;
@@ -7718,11 +7695,15 @@ main {
   border-radius: 999px;
   background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev));
   box-shadow: var(--shadow-lg);
-  transition: border-color var(--t), box-shadow var(--t);
+  transition:
+    border-color var(--t),
+    box-shadow var(--t);
 }
 .gc-bar:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--shadow-lg), 0 0 0 3px var(--accent-soft);
+  box-shadow:
+    var(--shadow-lg),
+    0 0 0 3px var(--accent-soft);
 }
 .gc-bar__avatar {
   flex: none;
@@ -7753,12 +7734,23 @@ main {
   animation: gc-blink 4.2s infinite;
 }
 @keyframes gc-sway {
-  0%, 100% { transform: rotate(-3deg); }
-  50% { transform: rotate(3deg); }
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
 }
 @keyframes gc-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.1); }
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gc-face__head,
@@ -7950,10 +7942,18 @@ main {
   background: var(--surface-2);
   color: var(--text-2);
 }
-.rv-community__kind--reddit { color: #ff6b35; }
-.rv-community__kind--github { color: var(--text); }
-.rv-community__kind--stackoverflow { color: #f48024; }
-.rv-community__kind--youtube { color: #ff4d4d; }
+.rv-community__kind--reddit {
+  color: #ff6b35;
+}
+.rv-community__kind--github {
+  color: var(--text);
+}
+.rv-community__kind--stackoverflow {
+  color: #f48024;
+}
+.rv-community__kind--youtube {
+  color: #ff4d4d;
+}
 .rv-community__tip {
   flex: 1 1 320px;
   color: var(--text-2);
