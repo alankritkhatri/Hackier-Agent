@@ -149,19 +149,6 @@ All backend settings are environment variables, or lines in `backend/.env`.
 - **The embedding model downloads on first use** (about 70 MB into `backend/.cache/fastembed`). That makes the first chat search slow, and it needs disk space on the host.
 - **No accounts.** Saved guides are visible to anyone with the link, and the "recently researched" list is shared by everyone using the same backend.
 
-## API
-
-| Route | Returns |
-|---|---|
-| `GET /api/health` | `{ ok, live, missing, model, search, scrape, db }` |
-| `POST /api/identify` `{ query }` | Stream: progress, then the matching product(s) |
-| `POST /api/check` `{ product }` | Stream: progress, then whether the product offers OAuth |
-| `POST /api/research` `{ product, refresh?, notes? }` | Stream: progress, `partial` drafts, then `{ id, created_at, cached, guide }` |
-| `POST /api/chat` | Stream: the chat's answer about a guide |
-| `GET /api/chat/history` | A browser session's earlier chat messages for a guide |
-| `GET /api/suggest?q=` | Search-bar suggestions `[{ name, domain }]` |
-| `GET /api/guides?limit=8` | Latest guide per product |
-| `GET /api/guides/{id}` | One saved guide (share links are `/g/{id}`) |
 
 ## Project layout
 
