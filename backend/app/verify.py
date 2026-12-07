@@ -7,6 +7,8 @@ scopes     Each scope name must appear on an official page (any page if none is 
            stored on the scope, so the UI can flag names the docs never mention.
 snippets   Every URL in a code snippet must be on a source page or be one of the guide's OAuth endpoints. The
            result is stored on the snippet, so the UI can flag code that calls a URL the docs never show.
+localhost  A yes/no on localhost redirect URIs needs a page that mentions localhost or loopback, or it
+           becomes "unknown".
 endpoints  The authorize and token URLs must answer. A 404 or a host that does not resolve means the URL is
            wrong. If the provider publishes OAuth discovery metadata (.well-known), its endpoints replace
            missing or broken ones.
@@ -72,6 +74,16 @@ def check_scopes(g: Guide, docs: list[Doc]) -> tuple[int, int]:
         sc.found_in_docs = bool(name) and (name in raw or (" " in name and name.lower() in low))
         found += sc.found_in_docs
     return found, len(g.oauth.scopes)
+
+
+_LOCALHOST = re.compile(r"localhost|127\.0\.0\.1|\[::1\]|loopback", re.I)
+
+
+def check_localhost(g: Guide, docs: list[Doc]) -> None:
+    """A yes/no on localhost redirect URIs needs a page that mentions localhost or loopback; otherwise it is unknown."""
+    o = g.oauth
+    if o.localhost_redirect != "unknown" and not any(_LOCALHOST.search(d.text or "") for d in docs):
+        o.localhost_redirect, o.localhost_note = "unknown", ""
 
 
 _URL = re.compile(r"https?://[^\s'\"`<>(){}\[\],;]+")

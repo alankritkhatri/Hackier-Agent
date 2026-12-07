@@ -7,10 +7,12 @@ import {
   buildWebPrompt,
   defaultRedirect,
   downloadPrompt,
+  isLocalRedirect,
   type Agent,
   type Stack,
   type WebAgent,
 } from "../lib/agentPrompt";
+import { localhostText } from "../lib/guide";
 import type { Guide } from "../lib/types";
 import { faviconUrl, rootOf } from "../lib/url";
 import { copyText } from "./common";
@@ -117,6 +119,7 @@ export function AgentPromptBox({ g }: { g: Guide }) {
           example.
         </small>
       )}
+      <LocalhostNote g={g} redirectUri={redirectUri} />
     </label>
   );
 
@@ -145,6 +148,10 @@ export function AgentPromptBox({ g }: { g: Guide }) {
           <details className="ap__more">
             <summary>Details & customize</summary>
             <dl className="ap-facts">
+              <div>
+                <dt>Localhost redirect</dt>
+                <dd>{localhostText(g).short}</dd>
+              </div>
               <div>
                 <dt>Stops for</dt>
                 <dd>Legal terms, payment, sign-in checks, review submission</dd>
@@ -208,6 +215,10 @@ export function AgentPromptBox({ g }: { g: Guide }) {
           <details className="ap__more">
             <summary>Details & customize</summary>
             <dl className="ap-facts">
+              <div>
+                <dt>Localhost redirect</dt>
+                <dd>{localhostText(g).short}</dd>
+              </div>
               <div>
                 <dt>Needs</dt>
                 <dd>Client ID and redirect URI from agent step 1</dd>
@@ -274,6 +285,22 @@ export function AgentPromptBox({ g }: { g: Guide }) {
         Platform steps on {g.product.name}'s website first, then code.
       </p>
     </section>
+  );
+}
+
+/** Whether the provider takes a localhost redirect URI, and a warning when the one entered won't work. */
+export function LocalhostNote({ g, redirectUri }: { g: Guide; redirectUri?: string }) {
+  const t = localhostText(g);
+  const v = g.oauth.localhost_redirect;
+  const clash = v === "no" && redirectUri && isLocalRedirect(redirectUri);
+  return (
+    <small className={`lh-note${clash ? " lh-note--warn" : ""}`} data-v={v}>
+      {clash && <I.Alert />}
+      <span>
+        <b>Localhost redirect:</b> {t.long.replace(/\.+$/, "")}.
+        {clash && ` This URI is on localhost, so ${g.product.name} will reject it.`}
+      </span>
+    </small>
   );
 }
 

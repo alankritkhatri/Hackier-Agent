@@ -93,6 +93,15 @@ class OAuthDetails(BaseModel):
     grant_types: list[str] = Field(default_factory=list)
     pkce: str = UNKNOWN
     redirect_uri_rules: str = UNKNOWN
+    localhost_redirect: Literal["yes", "no", "unknown"] = Field(
+        default="unknown",
+        description="Can a redirect URI point at localhost or 127.0.0.1 (for local development)? 'yes' or 'no' only "
+        "when a document says so; otherwise 'unknown'.",
+    )
+    localhost_note: str = Field(
+        default="",
+        description="The rule in at most 12 words, e.g. 'http://localhost allowed; other URIs need HTTPS'. '' if unknown.",
+    )
     token_expiry: str = UNKNOWN
     refresh_tokens: str = UNKNOWN
     scopes: list[Scope] = Field(default_factory=list)

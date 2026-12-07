@@ -40,6 +40,31 @@ function whereOf(x: any): Where { // eslint-disable-line @typescript-eslint/no-e
   return "console";
 }
 
+const LOCALHOST = /localhost|127\.0\.0\.1|\[::1\]|loopback/i;
+const NEGATED = /\b(not|never|no|cannot|can't|isn't|aren't|disallowed|rejected|unsupported)\b[^.;]{0,40}(localhost|127\.0\.0\.1|loopback)|(localhost|127\.0\.0\.1|loopback)[^.;]{0,40}\b(not (allowed|supported|accepted|permitted)|disallowed|rejected|unsupported)\b/i;
+
+/** Localhost redirect support: the agent's answer, or for older guides, read from the redirect rules text. */
+function localhostOf(o: any): { localhost_redirect: Tri; localhost_note: string } { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const v = oneOf<Tri>(o.localhost_redirect, ["yes", "no", "unknown"], "unknown");
+  const note = str(o.localhost_note, "");
+  if (v !== "unknown" || o.localhost_redirect) return { localhost_redirect: v, localhost_note: note };
+  const rules = str(o.redirect_uri_rules, "");
+  if (!LOCALHOST.test(rules)) return { localhost_redirect: "unknown", localhost_note: "" };
+  return { localhost_redirect: NEGATED.test(rules) ? "no" : "yes", localhost_note: "" };
+}
+
+/** How the guide page words localhost support: a short value, and a longer line for prompts and notes. */
+export function localhostText(g: Guide): { short: string; long: string } {
+  const { localhost_redirect: v, localhost_note: note } = g.oauth;
+  if (v === "yes") return { short: "Supported", long: `Supported${note ? `: ${note}` : ""}` };
+  if (v === "no")
+    return {
+      short: "Not supported",
+      long: `Not supported${note ? `: ${note}` : ""}. Use a public HTTPS URL (a tunnel such as ngrok works for local testing)`,
+    };
+  return { short: "Not stated", long: "Not stated in the docs. Try http://localhost first; if it's rejected, use a public HTTPS URL" };
+}
+
 export function normalize(g: RawGuide | null | undefined, fallbackProduct: Partial<Product> = {}): Guide {
   g = g && typeof g === "object" ? g : {};
   const product = { ...fallbackProduct, ...(g.product || {}) };
@@ -69,6 +94,7 @@ export function normalize(g: RawGuide | null | undefined, fallbackProduct: Parti
       grant_types: arr(o.grant_types).map(String),
       pkce: str(o.pkce),
       redirect_uri_rules: str(o.redirect_uri_rules),
+      ...localhostOf(o),
       token_expiry: str(o.token_expiry),
       refresh_tokens: str(o.refresh_tokens),
       scopes: arr(o.scopes)
@@ -208,7 +234,7 @@ export function toMarkdown(g: Guide, isSample: boolean): string {
   });
   L.push("## OAuth details", "");
   L.push(`- App type: ${o.app_type_name}`, `- Authorization URL: \`${o.auth_url}\``, `- Token URL: \`${o.token_url}\``, `- Grant types: ${o.grant_types.join(", ") || "contact provider"}`);
-  L.push(`- PKCE: ${o.pkce}`, `- Redirect URI rules: ${o.redirect_uri_rules}`, `- Token expiry: ${o.token_expiry}`, `- Refresh tokens: ${o.refresh_tokens}`, "");
+  L.push(`- PKCE: ${o.pkce}`, `- Redirect URI rules: ${o.redirect_uri_rules}`, `- Localhost redirect URI: ${localhostText(g).long}`, `- Token expiry: ${o.token_expiry}`, `- Refresh tokens: ${o.refresh_tokens}`, "");
   if (o.scopes.length) {
     L.push("| Scope | Description | Sensitivity | Needs review |", "|---|---|---|---|");
     o.scopes.forEach((x) => L.push(`| \`${x.name}\` | ${x.description.replace(/\|/g, "\\|")} | ${x.sensitivity} | ${x.needs_review ? "yes" : "no"} |`));

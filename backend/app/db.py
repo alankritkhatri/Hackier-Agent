@@ -1,6 +1,6 @@
 """Postgres storage (SQLAlchemy async + asyncpg).
 
-providers      one row per product, keyed by a lower-case slug of its name
+providers      one row per product, keyed by its name and website domain (provider_key), e.g. 'mercury@mercury.com'
 chat_messages  the guide chat, per guide and anonymous browser session (app/rag.py)
 source_chunks  page text split into chunks with pgvector embeddings, for the chat's retrieval (app/rag.py)
 guides         every guide written, the full guide as JSONB, newest first per provider
@@ -22,7 +22,7 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from .config import get_settings
 from .exa import Doc
 from .schemas import Guide, GuideListItem, Product, SavedGuide
-from .urls import norm_url
+from .urls import base_domain, norm_url
 
 log = logging.getLogger(__name__)
 
@@ -141,6 +141,7 @@ async def init() -> bool:
             # Row-level security with no policies closes that door; the backend owns the tables and is unaffected.
             for table in Base.metadata.sorted_tables:
                 await conn.execute(text(f'ALTER TABLE "{table.name}" ENABLE ROW LEVEL SECURITY'))
+            await _rekey_providers(conn)
     except Exception as e:  # noqa: BLE001
         log.error("Postgres unavailable, guides will not be saved: %s", e)
         await engine.dispose()
@@ -163,6 +164,31 @@ def slug_of(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "provider"
 
 
+def provider_key(name: str, website: str = "", developer_portal: str = "") -> str:
+    """The cache key: name and website domain, e.g. 'mercury@mercury.com'.
+
+    The domain keeps two products with the same name apart (Mercury the bank, Mercury the browser); the name
+    keeps apart products on one domain (Gmail and Google Drive are both on google.com). Without a website the
+    developer portal's domain is used, and without either, the name alone.
+    """
+    domain = base_domain(website) or base_domain(developer_portal)
+    slug = slug_of(name)[:140]  # the column holds 200 characters
+    return f"{slug}@{domain[:59]}" if domain else slug
+
+
+async def _rekey_providers(conn) -> None:
+    """Give providers saved under the old name-only key their name@domain key, so their guides stay cached.
+    A row whose new key is already taken keeps its old key (its guides stay reachable by id)."""
+    rows = (await conn.execute(text("SELECT id, slug, name, website, developer_portal FROM providers"))).all()
+    taken = {r.slug for r in rows}
+    for r in rows:
+        key = provider_key(r.name, r.website, r.developer_portal)
+        if key != r.slug and "@" not in r.slug and key not in taken:
+            await conn.execute(text("UPDATE providers SET slug = :k WHERE id = :id"), {"k": key, "id": r.id})
+            taken.discard(r.slug)
+            taken.add(key)
+
+
 # ---------------------------------------------------------------- queries
 
 
@@ -178,7 +204,7 @@ async def latest_guide(product: Product, max_age_days: int) -> SavedGuide | None
         row = await s.scalar(
             select(GuideRow)
             .join(ProviderRow)
-            .where(ProviderRow.slug == slug_of(product.name), GuideRow.created_at >= since)
+            .where(ProviderRow.slug == provider_key(product.name, product.website, product.developer_portal), GuideRow.created_at >= since)
             .order_by(GuideRow.created_at.desc())
             .limit(1)
         )
@@ -218,14 +244,17 @@ async def recent_guides(limit: int = 8) -> list[GuideListItem]:
         ]
 
 
-async def save_guide(guide: Guide, docs: list[Doc], *, model: str, followups: int, duration_ms: int) -> SavedGuide | None:
+async def save_guide(
+    guide: Guide, docs: list[Doc], *, model: str, followups: int, duration_ms: int, product: Product | None = None
+) -> SavedGuide | None:
+    """`product` is the one the developer confirmed: the guide is cached under its key, so the same request finds it."""
     if not Session:
         return None
-    p = guide.product
+    p = product or guide.product
     async with Session() as s, s.begin():
         provider_id = await s.scalar(
             insert(ProviderRow)
-            .values(slug=slug_of(p.name), name=p.name, website=p.website, developer_portal=p.developer_portal, description=p.description)
+            .values(slug=provider_key(p.name, p.website, p.developer_portal), name=p.name, website=p.website, developer_portal=p.developer_portal, description=p.description)
             .on_conflict_do_update(
                 index_elements=[ProviderRow.slug],
                 set_={"name": p.name, "website": p.website, "developer_portal": p.developer_portal, "description": p.description, "updated_at": now()},

@@ -27,6 +27,10 @@ Do not add scopes beyond these; {{reviewScopesNote}}
 
 ## Redirect URI
 Use {{redirectUri}}. Rules: {{redirectRules}}
+Localhost redirect URIs: {{localhost}}.
+{{#if localhostWarning}}
+WARNING: {{localhostWarning}}
+{{/if}}
 
 ## Tokens
 {{tokenBehavior}}

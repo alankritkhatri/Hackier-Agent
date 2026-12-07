@@ -426,6 +426,7 @@ async def research(product: Product, refresh: bool = False, notes: str = "") -> 
     quoted, n_steps = verify.check_evidence(guide, deps.docs)
     scopes_found, n_scopes = verify.check_scopes(guide, deps.docs)
     snippets_ok, n_snippets = verify.check_snippets(guide, deps.docs)
+    verify.check_localhost(guide, deps.docs)
     try:
         await verify.check_endpoints(guide)
     except Exception:  # a check that cannot run must not cost the user their guide
@@ -449,7 +450,7 @@ async def research(product: Product, refresh: bool = False, notes: str = "") -> 
         product.name, " · ".join(f"{k} {v:.1f}s" for k, v in timing.items()), duration_ms / 1000, len(docs), deps.followups,
     )
     try:
-        saved = await db.save_guide(guide, deps.docs, model=s.kimi_model, followups=deps.followups, duration_ms=duration_ms)
+        saved = await db.save_guide(guide, deps.docs, model=s.kimi_model, followups=deps.followups, duration_ms=duration_ms, product=product)
         if saved and saved.id and rag.enabled:
             # Index the pages for the guide chat in the background: the guide opens without waiting.
             task = asyncio.create_task(rag.index_guide(saved.id))

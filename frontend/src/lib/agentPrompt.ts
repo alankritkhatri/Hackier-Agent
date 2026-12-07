@@ -4,6 +4,7 @@
 // The console comes first: it produces the client ID and the registered redirect URI the code needs.
 import template from "../templates/coding-agent-prompt.md?raw";
 import webTemplate from "../templates/web-setup-prompt.md?raw";
+import { localhostText } from "./guide";
 import type { Guide, Step } from "./types";
 
 export const AGENTS = ["Claude Code", "Cursor", "Codex"] as const;
@@ -51,7 +52,14 @@ const stop = (v: string) => v.trim().replace(/\.+$/, "");
 export const slug = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "provider";
 const envPrefix = (name: string) => name.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_|_$/g, "") || "PROVIDER";
 
-export const defaultRedirect = (g: Guide) => `http://localhost:3000/api/auth/${slug(g.product.name)}/callback`;
+/** Example callback URL: on localhost, unless the provider doesn't allow localhost redirect URIs. */
+export const defaultRedirect = (g: Guide) =>
+  g.oauth.localhost_redirect === "no"
+    ? `https://your-app.example.com/api/auth/${slug(g.product.name)}/callback`
+    : `http://localhost:3000/api/auth/${slug(g.product.name)}/callback`;
+
+/** Does this redirect URI point at the developer's own machine? */
+export const isLocalRedirect = (uri: string) => /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?(\/|$)/i.test(uri.trim());
 
 function values(g: Guide, o: PromptOptions): Record<string, string> {
   const oa = g.oauth;
@@ -88,6 +96,11 @@ function values(g: Guide, o: PromptOptions): Record<string, string> {
       : "none of these are marked as needing provider review.",
     redirectUri: o.redirectUri.trim(),
     redirectRules: oa.redirect_uri_rules,
+    localhost: stop(localhostText(g).long),
+    localhostWarning:
+      oa.localhost_redirect === "no" && isLocalRedirect(o.redirectUri)
+        ? `${g.product.name} does not accept localhost redirect URIs, but the URI above is on localhost. Stop and ask me for a public HTTPS URL.`
+        : "",
     tokenBehavior: tokenParts.join(" "),
     envVars: [`${P}_CLIENT_ID`, `${P}_CLIENT_SECRET`, `${P}_REDIRECT_URI`].join(", "),
     refreshNote: stop(oa.refresh_tokens),

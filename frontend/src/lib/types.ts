@@ -91,6 +91,10 @@ export interface Guide {
     grant_types: string[];
     pkce: string;
     redirect_uri_rules: string;
+    /** Can a redirect URI use localhost / 127.0.0.1? Older guides get it from redirect_uri_rules. */
+    localhost_redirect: Tri;
+    /** The rule in a few words, e.g. "http://localhost allowed; other URIs need HTTPS". */
+    localhost_note: string;
     token_expiry: string;
     refresh_tokens: string;
     scopes: Scope[];

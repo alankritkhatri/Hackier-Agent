@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "../lib/walkthroughs.js";
-import { downloadMarkdown, reviewRequired, str } from "../lib/guide";
+import { downloadMarkdown, localhostText, reviewRequired, str } from "../lib/guide";
 import type { EndpointCheck, GlossaryItem, Guide } from "../lib/types";
 import { hostOf, safeUrl, shortUrl } from "../lib/url";
-import { AgentPromptBox, Recording } from "./AgentPrompt";
+import { AgentPromptBox, LocalhostNote, Recording } from "./AgentPrompt";
 import { CodeTabs } from "./CodeTabs";
 import { askChat, GuideChat } from "./GuideChat";
 import { ExtLink, Logo, useCopy, useToast } from "./common";
@@ -407,6 +407,19 @@ function StepGroup({
 const APP_NAME_FIELD =
   /^(name|(app|application|connection|integration|client|project|oauth app)\s*name)$/i;
 
+/** A form field for the redirect URI, e.g. "Redirect URIs", "OAuth callback URL". */
+const REDIRECT_FIELD = /redirect|callback/i;
+
+/** The step where the redirect URI is entered: the localhost note goes there. First console step as a fallback. */
+function redirectStepN(g: Guide): number | null {
+  const cons = g.steps.filter((s) => s.where === "console");
+  const hit =
+    cons.find((s) => s.fields.some((f) => REDIRECT_FIELD.test(f.name))) ??
+    cons.find((s) => REDIRECT_FIELD.test(`${s.title} ${s.detail}`)) ??
+    cons[0];
+  return hit?.n ?? null;
+}
+
 const WHERE_LABEL = {
   console: "Platform",
   review: "Review",
@@ -484,6 +497,18 @@ function StepCard({
                       {f.changeable_later === "no" && (
                         <span className="ck-perm"> · can't change later</span>
                       )}
+                      {REDIRECT_FIELD.test(f.name) && (
+                        <span
+                          className={
+                            g.oauth.localhost_redirect === "no"
+                              ? "ck-perm"
+                              : "ck-hint"
+                          }
+                        >
+                          {" "}
+                          · localhost: {localhostText(g).short.toLowerCase()}
+                        </span>
+                      )}
                       {APP_NAME_FIELD.test(f.name.trim()) && (
                         <span className="ck-hint">
                           {" "}
@@ -496,6 +521,7 @@ function StepCard({
                 </ul>
               </details>
             )}
+            {redirectStepN(g) === st.n && <LocalhostNote g={g} />}
             {st.snippets.length > 0 && <CodeTabs snippets={st.snippets} />}
             {st.gotchas.length > 0 && (
               <ul className="ck-note" aria-label="Notes">
@@ -548,6 +574,7 @@ const TOP_FACTS = [
   "Steps",
   "Review time",
   "Works before approval",
+  "Localhost redirect",
 ];
 
 function FactList({ g }: { g: Guide }) {
@@ -604,6 +631,7 @@ function facts(g: Guide): [string, string, string][] {
       s.works_before_approval,
     ],
     ["Cost", short(s.cost), s.cost],
+    ["Localhost redirect", localhostText(g).short, localhostText(g).long],
   ];
   return rows.filter(([, v]) => v && !/^contact provider$/i.test(v));
 }
@@ -959,6 +987,7 @@ function OAuthRows({ g }: { g: Guide }) {
       )}
       <Row k="PKCE">{o.pkce}</Row>
       <Row k="Redirect URIs">{o.redirect_uri_rules}</Row>
+      <Row k="Localhost redirect">{localhostText(g).long}</Row>
       <Row k="Token expiry">{o.token_expiry}</Row>
       <Row k="Refresh tokens">{o.refresh_tokens}</Row>
     </div>

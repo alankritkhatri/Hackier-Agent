@@ -8,7 +8,9 @@ Create and configure the app so my code can use OAuth, then stop. At the end I n
 - App name: {{appName}}
 - App type: {{appType}}
 - Redirect URI to register: {{redirectUri}} (rules: {{redirectRules}})
-{{#if scopes}}- Permissions / scopes to select: {{scopes}}. Select nothing else; {{reviewScopesNote}}
+- Localhost redirect URIs: {{localhost}}.
+{{#if localhostWarning}}- WARNING: {{localhostWarning}}
+{{/if}}{{#if scopes}}- Permissions / scopes to select: {{scopes}}. Select nothing else; {{reviewScopesNote}}
 {{/if}}{{#if consoleUrl}}- Start here: {{consoleUrl}}
 {{/if}}
 

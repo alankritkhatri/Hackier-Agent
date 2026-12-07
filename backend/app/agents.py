@@ -175,6 +175,9 @@ Rules:
   YouTube, blogs) that the official docs don't say: a real error and its fix, how the review actually went,
   a workaround. Skip generic advice and anything the steps already cover. "kind" is where it comes from.
 - Scope names are copied exactly as the documents write them; code checks each one against the docs.
+- "localhost_redirect": whether a redirect URI may use localhost or 127.0.0.1 for local development. "yes" or
+  "no" only when a document says so (e.g. "HTTPS required except for localhost"); otherwise "unknown". Code
+  checks that the documents mention localhost or loopback at all.
 - "process" is the whole journey in 4-6 ordered phases (register, configure, build and test, review or
   listing, go live), each a 5-8 word title naming this provider's real things (its app type, portal,
   marketplace, review wait), e.g. "Create a public connection in Developer portal" or "Live after 5-10
@@ -252,7 +255,8 @@ def enforce_sources(ctx: RunContext[ResearchDeps], g: Guide) -> Guide:
     is_known = lambda u: bool(u) and norm_url(u) in known  # noqa: E731
     is_official = lambda u: bool(u) and base_domain(u) in d.official  # noqa: E731
 
-    g.product = Product(**{**d.product.model_dump(), **{k: v for k, v in g.product.model_dump().items() if v}})
+    # The developer confirmed the product: their values win; the model only fills fields they left empty.
+    g.product = Product(**{**g.product.model_dump(), **{k: v for k, v in d.product.model_dump().items() if v}})
     for s in g.steps:
         # A console page link must come from the documents or the provider's own domain.
         if s.console_url and not is_known(s.console_url) and not is_official(s.console_url):

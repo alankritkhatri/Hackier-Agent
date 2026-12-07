@@ -8157,3 +8157,30 @@ main {
   height: 1px;
   background: var(--border);
 }
+
+/* ---------------------------------------------------------------- localhost redirect note (agent setup, manual steps) */
+.lh-note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-3);
+}
+.lh-note b {
+  color: var(--text-2);
+  font-weight: 600;
+}
+.lh-note[data-v="no"] b,
+.lh-note--warn,
+.lh-note--warn b {
+  color: var(--amber);
+}
+.lh-note svg {
+  flex: none;
+  margin-top: 1px;
+}
+.ck-body > .lh-note {
+  margin: 8px 0 0;
+}
