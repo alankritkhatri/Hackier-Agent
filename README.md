@@ -10,10 +10,11 @@ Hackier researches how to register an OAuth app with a third-party provider (Not
 A guide has:
 
 - **Steps**, grouped by where they happen: on the provider's website, in your code, then test and launch. Each step has its source, a quoted sentence from that source, the form fields that need a decision, and warnings for things you can't undo.
-- **Two agent prompts** to copy: one for a browser agent (Claude Cowork, ChatGPT agent…) to set up the app in the provider's console, one for a coding agent (Claude Code, Cursor, Codex) to add the OAuth code.
-- **Support chatbot** that answers questions about the guide, searching the pages it was written from.
-- **Support contacts**: support emails and a few support staff's public LinkedIn profiles.
+- **Two agent prompts for agent setup** to copy: one for a browser agent (Claude Cowork, ChatGPT agent…) to set up the app in the provider's console, one for a coding agent (Claude Code, Cursor, Codex) to add the OAuth code.
+- **Manual setup stteps**, grouped by where they happen: on the provider's website, in your code, then test and launch. Each step has its source, a quoted sentence from that source, the form fields that need a decision, and warnings for things you can't undo.
 - **Code snippets** for code steps, in Python, TypeScript, Go, Java, C#, PHP and Ruby (plus cURL for plain HTTP calls).
+- **Support contacts**: support emails and a few support staff's public LinkedIn profiles.
+- **support chatbot** that answers questions about the guide, searching the pages it was written from.
 
 ## Key decisions
 
