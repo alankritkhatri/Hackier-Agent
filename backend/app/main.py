@@ -75,29 +75,82 @@ def friendly(e: BaseException) -> str:
     return "Research failed unexpectedly. Check the server log."
 
 
-def sse(job: Callable[[], Awaitable[BaseModel]]) -> StreamingResponse:
-    """Run `job` in a task and stream its progress. Closing the connection cancels the job."""
+class Job:
+    """One running job and the streams following it.
 
-    async def stream() -> AsyncIterator[str]:
-        queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+    Its events are kept (the latest draft only), so a stream that joins late, such as a browser
+    reconnecting after a proxy dropped it, replays them and then follows along.
+    """
 
-        def emit(event: str, data: Any) -> None:
-            queue.put_nowait((event, data))
+    def __init__(self) -> None:
+        self.history: list[tuple[str, Any]] = []
+        self.subscribers: set[asyncio.Queue[tuple[str, Any]]] = set()
+        self.task: asyncio.Task[None] | None = None
+        self.failed = False
 
+    def emit(self, event: str, data: Any) -> None:
+        if event == "partial":  # each draft replaces the last: replaying them all would only waste bytes
+            self.history = [h for h in self.history if h[0] != "partial"]
+        self.history.append((event, data))
+        for q in self.subscribers:
+            q.put_nowait((event, data))
+
+    def start(self, job: Callable[[], Awaitable[BaseModel]]) -> None:
         async def run() -> None:
-            set_emitter(emit)  # the task has its own context copy, so this stays per request
+            set_emitter(self.emit)  # the task has its own context copy, so this stays per job
             try:
                 result = await job()
-                emit("result", result.model_dump(mode="json"))
+                self.emit("result", result.model_dump(mode="json"))
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # noqa: BLE001
                 log.exception("Job failed")
-                emit("error", {"message": friendly(e)})
+                self.failed = True
+                self.emit("error", {"message": friendly(e)})
             finally:
-                emit("__end__", None)
+                self.emit("__end__", None)
 
-        task = asyncio.create_task(run())
+        self.task = asyncio.create_task(run())
+
+
+# Shared jobs by key. A finished one stays this long, so a stream that dropped just before the end
+# still gets the result on reconnecting (and without a database there is nothing else to fall back on).
+_jobs: dict[str, Job] = {}
+KEEP_FINISHED_S = 600
+
+
+def _forget_later(key: str, job: Job) -> None:
+    async def later() -> None:
+        await asyncio.sleep(KEEP_FINISHED_S)
+        if _jobs.get(key) is job:
+            del _jobs[key]
+
+    asyncio.create_task(later())
+
+
+def sse(job: Callable[[], Awaitable[BaseModel]], *, key: str | None = None, fresh: bool = False) -> StreamingResponse:
+    """Run `job` in a task and stream its progress.
+
+    Without `key`, closing the connection cancels the job. With `key`, the job is shared and outlives
+    the connection: a request with the same key joins the running (or just finished) job instead of
+    starting another, so a dropped stream can reconnect without paying for the work twice.
+    A failed job is never joined (trying again must try again), and `fresh` joins only a job still running.
+    """
+    shared = _jobs.get(key) if key else None
+    if shared and (shared.failed or (fresh and shared.task and shared.task.done())):
+        shared = None
+    if shared is None:
+        shared = Job()
+        shared.start(job)
+        if key:
+            _jobs[key] = shared
+            shared.task.add_done_callback(lambda _t, k=key, j=shared: _forget_later(k, j))  # type: ignore[union-attr]
+
+    async def stream() -> AsyncIterator[str]:
+        queue: asyncio.Queue[tuple[str, Any]] = asyncio.Queue()
+        for item in shared.history:  # catch up first; no await in between, so nothing is missed
+            queue.put_nowait(item)
+        shared.subscribers.add(queue)
         try:
             while True:
                 try:
@@ -109,7 +162,9 @@ def sse(job: Callable[[], Awaitable[BaseModel]]) -> StreamingResponse:
                     break
                 yield f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
         finally:
-            task.cancel()
+            shared.subscribers.discard(queue)
+            if not key and shared.task:
+                shared.task.cancel()
 
     return StreamingResponse(stream(), media_type="text/event-stream", headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
 
@@ -155,7 +210,10 @@ async def check(body: CheckRequest) -> StreamingResponse:
 @app.post("/api/research")
 async def research(body: ResearchRequest) -> StreamingResponse:
     require_keys()
-    return sse(lambda: pipeline.research(body.product, refresh=body.refresh, notes=body.notes))
+    p = body.product
+    # The same product (and question) shares one job: a reconnect follows it instead of starting over.
+    key = json.dumps(["research", p.name.strip().lower(), p.website.strip().lower(), body.notes.strip()])
+    return sse(lambda: pipeline.research(p, refresh=body.refresh, notes=body.notes), key=key, fresh=body.refresh)
 
 
 @app.get("/api/suggest")

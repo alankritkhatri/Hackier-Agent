@@ -25,6 +25,13 @@ type Opts = {
   signal?: AbortSignal;
 };
 
+/** The stream ended without a result: a proxy or the network cut it, not the server failing. */
+class StreamClosed extends Error {
+  constructor() {
+    super("The connection closed before the research finished.");
+  }
+}
+
 async function stream<T>(
   endpoint: string,
   payload: unknown,
@@ -82,7 +89,7 @@ async function stream<T>(
         throw new Error(parsed.message || "Research failed");
     }
   }
-  throw new Error("The connection closed before the research finished.");
+  throw new StreamClosed();
 }
 
 const sleep = (ms: number, signal?: AbortSignal) =>
@@ -150,12 +157,31 @@ export async function research(
   opts: Opts & { refresh?: boolean; notes?: string } = {},
 ): Promise<SavedGuide> {
   const { refresh = false, notes = "", ...rest } = opts;
-  if (live)
-    return stream<SavedGuide>(
-      "research",
-      { product, refresh, notes: notes.trim().slice(0, 1000) },
-      rest,
-    );
+  if (live) {
+    const body = { product, refresh, notes: notes.trim().slice(0, 1000) };
+    // The server keeps researching when a stream drops, and a request for the same product joins that
+    // job. So reconnect quietly; never with refresh, which could start the paid research over.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const saved = await stream<SavedGuide>(
+          "research",
+          attempt ? { ...body, refresh: false } : body,
+          rest,
+        );
+        if (attempt)
+          rest.onProgress?.({ id: "reconnect", label: "Reconnected", status: "done" });
+        return saved;
+      } catch (e) {
+        if (!(e instanceof StreamClosed) || attempt >= 3 || rest.signal?.aborted) throw e;
+        rest.onProgress?.({
+          id: "reconnect",
+          label: "Connection dropped, reconnecting",
+          status: "running",
+        });
+        await sleep(1000 * (attempt + 1), rest.signal);
+      }
+    }
+  }
 
   // Same ids and detail format as the backend, so the onboarding panel behaves the same in demo mode.
   const { onProgress = () => {}, onPartial, signal } = rest;
