@@ -1,0 +1,16 @@
+{
+  "name": "authpath",
+  "version": "1.0.0",
+  "private": true,
+  "description": "How to create and get approval for an OAuth app with any product",
+  "type": "module",
+  "engines": { "node": ">=20.3" },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "verify-seeds": "node scripts/verify-seeds.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

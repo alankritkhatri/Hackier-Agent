@@ -1,0 +1,18 @@
+# Local Postgres for the Hackier backend: `docker compose up -d`
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hackier
+      POSTGRES_PASSWORD: hackier
+      POSTGRES_DB: hackier
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hackier"]
+      interval: 3s
+      retries: 20
+volumes:
+  pgdata:

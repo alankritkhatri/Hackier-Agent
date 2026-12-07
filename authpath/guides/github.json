@@ -1,0 +1,443 @@
+{
+  "product": "GitHub",
+  "official_domain": "github.com",
+  "portal_url": "https://github.com/settings/developers",
+  "auth_model": {
+    "kind": "multiple_app_types",
+    "self_serve": true,
+    "summary": "GitHub has two app types that use OAuth. GitHub Apps are generally preferred: fine-grained permissions, per-repository installs and short-lived tokens. OAuth apps are the classic \"Sign in with GitHub\" flow with broad scopes. Both are self-serve with no review. This guide covers the OAuth app; organizations that restrict OAuth app access must approve it before it can reach their resources.",
+    "app_types": [
+      {
+        "name": "OAuth app",
+        "when_to_use": "Act as the signed-in user with classic scopes such as read:user or repo."
+      },
+      {
+        "name": "GitHub App",
+        "when_to_use": "Preferred by GitHub for most integrations: fine-grained permissions, installed per repository, short-lived installation tokens."
+      }
+    ],
+    "sources": [
+      "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+    ],
+    "confidence": "official"
+  },
+  "app_type_recommended": "OAuth app",
+  "difficulty": {
+    "score": 1,
+    "reason": "A short self-serve form with no review. The work is in handling expiring tokens, which new apps must support from January 5, 2027."
+  },
+  "time": {
+    "setup_minutes": "~5–10 min (estimate)",
+    "approval_wait": "None · organization approval if the org restricts OAuth apps",
+    "sources": [
+      "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization"
+    ],
+    "confidence": "official"
+  },
+  "localhost": {
+    "allowed": "yes",
+    "notes": "Loopback callbacks such as http://127.0.0.1/path are supported, and the redirect_uri's port may differ from the registered callback's, which suits desktop apps. GitHub's own tutorial uses http://127.0.0.1:4567/callback.",
+    "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+    "confidence": "official"
+  },
+  "redirect_uri_rules": {
+    "https_required": "unknown",
+    "localhost_allowed": "unknown",
+    "loopback_ip_allowed": "yes",
+    "wildcards_allowed": "yes",
+    "exact_match": "no",
+    "notes": "Up to 10 callback URLs per app. A redirect_uri's host (excluding subdomains) and port must match a callback URL, and its path must be the same or a subdirectory: https://oauth.example.com/path/sub matches https://example.com/path. Since August 2026 this wildcard matching is a visible per-URI setting; it was always on for single-URI apps, and GitHub advises turning it off if you don't need it. The docs show loopback IPs, not the localhost hostname.",
+    "sources": [
+      "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "https://blog.github.com/changelog/2026-08-14-multiple-redirect-uris-and-token-refresh-for-oauth-apps/"
+    ],
+    "confidence": "official"
+  },
+  "prerequisites": [
+    {
+      "item": "A GitHub account",
+      "detail": "The app is registered under your personal account's Developer settings.",
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A homepage URL and at least one callback URL",
+      "detail": "Only use information you consider public: GitHub warns against internal URLs in app settings.",
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "Code that can refresh tokens",
+      "detail": "User access tokens expire after 8 hours with a 6-month refresh token. Expiration is on by default, and apps registered from January 5, 2027 can't opt out.",
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+        "https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/"
+      ],
+      "confidence": "official"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Open Developer settings → OAuth Apps",
+      "detail": "Go to github.com/settings/developers and open OAuth Apps. Click New OAuth App (Register a new application if it's your first).",
+      "actor": "human",
+      "why": "Needs a signed-in GitHub account.",
+      "fields": [],
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Fill in the registration form",
+      "detail": "Enter the details below and click Register application.",
+      "actor": "human",
+      "why": "The app is owned by the account that registers it.",
+      "fields": [
+        {
+          "name": "Application name",
+          "meaning": "Shown to users when they authorize.",
+          "required": "yes",
+          "example": "Acme CI",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Homepage URL",
+          "meaning": "Full URL of your app's website.",
+          "required": "yes",
+          "example": "https://acme.dev",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Application description",
+          "meaning": "Text users see when authorizing.",
+          "required": "no",
+          "example": "Runs Acme checks on your pull requests",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Authorization callback URL",
+          "meaning": "Where GitHub sends users after authorizing. Up to 10; add more with Add callback URL.",
+          "required": "yes",
+          "example": "https://acme.dev/auth/github/callback",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Enable Device Flow",
+          "meaning": "Lets headless apps such as CLIs authorize users with a device code.",
+          "required": "no",
+          "example": "Off",
+          "editable_later": "yes"
+        },
+        {
+          "name": "Expire user access tokens",
+          "meaning": "On by default. Turn off only while your auth code can't refresh tokens yet; apps registered from January 5, 2027 can't turn it off.",
+          "required": "no",
+          "example": "On",
+          "editable_later": "unknown"
+        }
+      ],
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+        "https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Store the client ID and client secret",
+      "detail": "Every registered OAuth app gets a client ID and client secret. Keep the secret on your server: web apps must not leak it.",
+      "actor": "human",
+      "why": "The secret is only available to the signed-in app owner.",
+      "fields": [],
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authenticating-to-the-rest-api-with-an-oauth-app"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Implement the web flow",
+      "detail": "Redirect users to GitHub's authorize URL with client_id, redirect_uri, scope and state, then exchange the returned code for a user access token on your server.",
+      "actor": "agent",
+      "why": "Server code; no account access needed.",
+      "fields": [],
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Handle expiring tokens",
+      "detail": "Access tokens last 8 hours and refresh tokens 6 months without use. Use the refresh token to get a new pair. Existing apps can opt in by requesting the offline_access scope or by setting the app to always use short-lived tokens.",
+      "actor": "agent",
+      "why": "Token storage and refresh logic in code.",
+      "fields": [],
+      "sources": [
+        "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+        "https://blog.github.com/changelog/2026-08-14-multiple-redirect-uris-and-token-refresh-for-oauth-apps/"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Get organization approval where needed",
+      "detail": "If an organization has OAuth app access restrictions, members request approval when they authorize, and an owner grants it under the organization's OAuth app settings. Until then the app can't reach that organization's resources.",
+      "actor": "human",
+      "why": "Only an organization owner can approve.",
+      "fields": [],
+      "sources": [
+        "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization"
+      ],
+      "confidence": "official"
+    }
+  ],
+  "scopes": [
+    {
+      "name": "(no scope)",
+      "purpose": "Read-only access to public information: profile, repositories and gists.",
+      "triggers_review": "no",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "name": "read:user",
+      "purpose": "Read the user's profile data.",
+      "triggers_review": "no",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "name": "user:email",
+      "purpose": "Read the user's email addresses.",
+      "triggers_review": "no",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "name": "public_repo",
+      "purpose": "Read/write access limited to public repositories.",
+      "triggers_review": "no",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "name": "repo:status",
+      "purpose": "Commit statuses only, without code access.",
+      "triggers_review": "no",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "name": "repo",
+      "purpose": "Full access to public and private repositories, and some organization resources. Prefer a narrower scope.",
+      "triggers_review": "no",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "name": "offline_access",
+      "purpose": "Opts an existing OAuth app into expiring tokens with refresh tokens.",
+      "triggers_review": "no",
+      "source": "https://blog.github.com/changelog/2026-08-14-multiple-redirect-uris-and-token-refresh-for-oauth-apps/",
+      "confidence": "official"
+    }
+  ],
+  "pre_approval_limits": [
+    {
+      "limit": "No approval step",
+      "detail": "An OAuth app works as soon as it's registered. Organizations with OAuth app access restrictions must approve it before it can reach their resources.",
+      "source": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization",
+      "confidence": "official"
+    },
+    {
+      "limit": "5,000 requests per hour per user",
+      "detail": "Requests made on a user's behalf count toward their personal limit; 15,000 per hour applies with GitHub Enterprise Cloud organizations.",
+      "source": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "confidence": "official"
+    },
+    {
+      "limit": "Access tokens expire after 8 hours",
+      "detail": "With expiration on, refresh tokens last 6 months without use.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "confidence": "official"
+    }
+  ],
+  "review": {
+    "required": "no",
+    "process": "There's no review to register or use an OAuth app. Organizations that restrict OAuth app access approve apps one by one: members request approval and an owner grants access.",
+    "wait": "None (organization approval depends on the org's owners)",
+    "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+    "confidence": "official"
+  },
+  "glossary": [
+    {
+      "term": "OAuth app",
+      "definition": "An app that acts as the signed-in user using classic OAuth scopes.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps"
+    },
+    {
+      "term": "GitHub App",
+      "definition": "GitHub's preferred app type, with fine-grained permissions, per-repository installation and short-lived installation access tokens.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps"
+    },
+    {
+      "term": "Authorization callback URL",
+      "definition": "The URL GitHub returns users to after they authorize. Up to 10 per OAuth app.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app"
+    },
+    {
+      "term": "Device flow",
+      "definition": "Authorization for headless apps such as CLIs, enabled per app in its settings.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+    },
+    {
+      "term": "OAuth app access restrictions",
+      "definition": "An organization setting that blocks OAuth apps from organization resources until an owner approves them.",
+      "source": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization"
+    },
+    {
+      "term": "Expiring user access tokens",
+      "definition": "Tokens that last 8 hours and come with a refresh token valid for 6 months.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps"
+    }
+  ],
+  "common_issues": [
+    {
+      "issue": "redirect_uri doesn't match the callback URL",
+      "fix": "The host (ignoring subdomains) and port must match a registered callback URL, and the path must be the same or a subdirectory. https://example.com:8080/path fails against https://example.com/path.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "issue": "Calls fail after 8 hours",
+      "fix": "The access token expired. Use the refresh token to get a new access token and refresh token, and store both.",
+      "source": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "confidence": "official"
+    },
+    {
+      "issue": "The app can't see an organization's repositories",
+      "fix": "The organization restricts OAuth apps. The user requests approval and an owner grants it in the organization's settings.",
+      "source": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization",
+      "confidence": "official"
+    }
+  ],
+  "changes_last_12_months": [
+    {
+      "date": "2026-08-14",
+      "change": "OAuth apps can register up to 10 redirect URIs; wildcard matching became a visible per-URI setting; OAuth apps can opt in to 8-hour tokens with refresh tokens.",
+      "source": "https://blog.github.com/changelog/2026-08-14-multiple-redirect-uris-and-token-refresh-for-oauth-apps/"
+    },
+    {
+      "date": "2026-12-04",
+      "change": "Announced: from January 5, 2027, newly registered GitHub Apps and OAuth apps support only expiring user access tokens. Existing apps and tokens aren't affected.",
+      "source": "https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/"
+    }
+  ],
+  "conflicts": [],
+  "unknowns": [
+    "Whether non-HTTPS callback URLs other than loopback addresses are rejected.",
+    "Whether the hostname localhost (rather than 127.0.0.1) gets the same loopback port flexibility.",
+    "Which registration fields can be edited after creation (the docs cover enabling device flow later)."
+  ],
+  "provider_email_draft": "",
+  "sources": [
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/creating-an-oauth-app",
+      "title": "Creating an OAuth app",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps",
+      "title": "Authorizing OAuth apps",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps",
+      "title": "Scopes for OAuth apps",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/differences-between-github-apps-and-oauth-apps",
+      "title": "Differences between GitHub Apps and OAuth apps",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authenticating-to-the-rest-api-with-an-oauth-app",
+      "title": "Authenticating to the REST API with an OAuth app",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://docs.github.com/en/organizations/managing-oauth-access-to-your-organizations-data/approving-oauth-apps-for-your-organization",
+      "title": "Approving OAuth apps for your organization",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api",
+      "title": "Rate limits for the REST API",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://blog.github.com/changelog/2026-08-14-multiple-redirect-uris-and-token-refresh-for-oauth-apps/",
+      "title": "Multiple redirect URIs and token refresh for OAuth apps",
+      "date": "2026-08-14",
+      "kind": "changelog",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/",
+      "title": "New GitHub Apps and OAuth apps require expiring user tokens",
+      "date": "2026-12-04",
+      "kind": "changelog",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    }
+  ],
+  "last_verified": "2026-12-06",
+  "checks": {
+    "links_checked": 10,
+    "broken": [],
+    "stale": [],
+    "moved": [],
+    "downgraded_claims": 0,
+    "checked_at": "2026-12-06T05:43:47.281Z"
+  },
+  "meta": {
+    "generated": false,
+    "hand_checked": true
+  }
+}

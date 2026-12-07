@@ -1,0 +1,20 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/research.js": { "maxDuration": 300 },
+    "api/identify.js": { "maxDuration": 60 }
+  },
+  "rewrites": [
+    { "source": "/((?!api/|guides/).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/guides/(.*)",
+      "headers": [{ "key": "cache-control", "value": "public, max-age=300" }]
+    },
+    {
+      "source": "/(|index\\.html|app\\.js|styles\\.css)",
+      "headers": [{ "key": "cache-control", "value": "public, max-age=0, must-revalidate" }]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+[
+  { "slug": "notion", "product": "Notion", "domain": "notion.com", "match": ["notion"] },
+  { "slug": "gmail", "product": "Gmail", "domain": "mail.google.com", "match": ["gmail"] },
+  { "slug": "github", "product": "GitHub", "domain": "github.com", "match": ["github"] }
+]

@@ -1,0 +1,508 @@
+{
+  "product": "Notion",
+  "official_domain": "notion.com",
+  "portal_url": "https://app.notion.com/developers/connections",
+  "auth_model": {
+    "kind": "multiple_app_types",
+    "self_serve": true,
+    "summary": "Notion has three kinds of connection. Internal connections work in one workspace with a static token. OAuth integrations limited to selected workspaces use OAuth but only those workspaces can install them. Public connections use OAuth 2.0 and can be installed in any workspace: each user who authorizes one gets their own access token, limited to the pages they pick. For an app other people install, create a public connection.",
+    "app_types": [
+      {
+        "name": "Public connection",
+        "when_to_use": "Any Notion workspace can install it through OAuth. The only type that can be listed on the Marketplace."
+      },
+      {
+        "name": "OAuth integration (selected workspaces)",
+        "when_to_use": "OAuth, but only the workspaces you choose can install it. Can't be listed on the Marketplace."
+      },
+      {
+        "name": "Internal connection",
+        "when_to_use": "Your own workspace only, with a static token and its own bot user. No OAuth."
+      }
+    ],
+    "sources": [
+      "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview"
+    ],
+    "confidence": "official"
+  },
+  "app_type_recommended": "Public connection",
+  "difficulty": {
+    "score": 1,
+    "reason": "Self-serve, and OAuth works without any review. The one trap: installation scope is permanent, so choose it carefully."
+  },
+  "time": {
+    "setup_minutes": "~15 min (estimate)",
+    "approval_wait": "None to use OAuth · 5–10 business days for a Marketplace listing",
+    "sources": [
+      "https://developers.notion.com/guides/authorization/overview",
+      "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing"
+    ],
+    "confidence": "official"
+  },
+  "localhost": {
+    "allowed": "unknown",
+    "notes": "Notion's docs don't say whether http://localhost redirect URIs are accepted. Try one in the portal; if it's rejected, use an HTTPS tunnel for local development.",
+    "source": "https://developers.notion.com/guides/authorization/overview",
+    "confidence": "inferred"
+  },
+  "redirect_uri_rules": {
+    "https_required": "unknown",
+    "localhost_allowed": "unknown",
+    "loopback_ip_allowed": "unknown",
+    "wildcards_allowed": "unknown",
+    "exact_match": "unknown",
+    "notes": "You can register more than one redirect URI. redirect_uri is required in the authorization URL. In the token exchange it is required if you passed it in the authorization URL or have more than one URI registered, and not allowed otherwise. The docs don't state HTTPS, localhost, wildcard or matching rules.",
+    "sources": [
+      "https://developers.notion.com/guides/authorization/overview"
+    ],
+    "confidence": "official"
+  },
+  "prerequisites": [
+    {
+      "item": "A Notion workspace you can build in",
+      "detail": "Any member can build connections, not only Workspace Owners. To see the Developer section in the sidebar, turn on Settings → Developer → Enable developer features.",
+      "sources": [
+        "https://www.notion.com/releases/2026-05-13",
+        "https://www.notion.com/releases/2026-08-19"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A redirect URI on your server",
+      "detail": "The endpoint Notion sends users back to with the authorization code.",
+      "sources": [
+        "https://developers.notion.com/guides/authorization/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A decision on installation scope",
+      "detail": "Any workspace (public, can be listed) or selected workspaces. It can't be changed after creation: switching later means creating a new connection.",
+      "sources": [
+        "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "For a Marketplace listing: listing assets and the right roles",
+      "detail": "A listing name, description, category, tags, images and logo. You must own the connection and be an owner or admin of your Marketplace profile.",
+      "sources": [
+        "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing"
+      ],
+      "confidence": "official"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Open the Developer portal",
+      "detail": "Go to app.notion.com/developers/connections. In the Build section of the sidebar, select Connections.",
+      "actor": "human",
+      "why": "It needs a signed-in Notion account.",
+      "fields": [],
+      "sources": [
+        "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Create a new connection",
+      "detail": "Click Create new connection and fill in the form. Choose Any workspace to make it a public connection.",
+      "actor": "human",
+      "why": "Installation scope is permanent and capabilities decide what users are asked to share: a person should make these calls.",
+      "fields": [
+        {
+          "name": "Connection name",
+          "meaning": "The name users see when they authorize your app.",
+          "required": "yes",
+          "example": "Acme Sync",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Development workspace",
+          "meaning": "The workspace you build and test in.",
+          "required": "yes",
+          "example": "Acme (dev)",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Redirect URI(s)",
+          "meaning": "Where Notion returns users with the authorization code. You can add more than one.",
+          "required": "yes",
+          "example": "https://app.acme.dev/oauth/notion/callback",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Installation scope",
+          "meaning": "Any workspace (public connection) or Or select 1 or more workspaces.",
+          "required": "yes",
+          "example": "Any workspace",
+          "editable_later": "no"
+        },
+        {
+          "name": "Capabilities",
+          "meaning": "What the connection may do: read, update or insert content; read or insert comments; and user information (none, without email, or with email).",
+          "required": "yes",
+          "example": "Read content · No user information",
+          "editable_later": "unknown"
+        }
+      ],
+      "sources": [
+        "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+        "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+        "https://developers.notion.com/reference/capabilities"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Copy the OAuth client ID and secret",
+      "detail": "Open the Configuration tab. Store the OAuth client ID and OAuth client secret in your secret manager. Your server sends both, as HTTP Basic auth, when it exchanges a code for a token.",
+      "actor": "human",
+      "why": "The secret is only visible to a signed-in owner of the connection.",
+      "fields": [],
+      "sources": [
+        "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Build the authorization URL",
+      "detail": "Send users to https://api.notion.com/v1/oauth/authorize with client_id, redirect_uri, response_type=code, owner=user and an optional state for CSRF protection. The full URL is also shown in the Configuration tab.",
+      "actor": "agent",
+      "why": "Pure configuration in your code; no account access needed.",
+      "fields": [],
+      "sources": [
+        "https://developers.notion.com/guides/authorization/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Exchange the code and store both tokens",
+      "detail": "POST to https://api.notion.com/v1/oauth/token with grant_type=authorization_code, the code, and redirect_uri when required. The response includes an access_token and a refresh_token. Refreshing (grant_type=refresh_token) returns a new pair: store both every time.",
+      "actor": "agent",
+      "why": "Server code, testable without a person.",
+      "fields": [],
+      "sources": [
+        "https://developers.notion.com/guides/authorization/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Test the page picker with a second account",
+      "detail": "Users see your capabilities, then choose which pages to share. Only pages they have full access to appear, and choosing a parent page shares its children. Each workspace member must authorize separately.",
+      "actor": "human",
+      "why": "It needs a real Notion login to click through the consent screen.",
+      "fields": [],
+      "sources": [
+        "https://developers.notion.com/guides/authorization/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Optional: list it on the Marketplace",
+      "detail": "From Listings → Connections, create a listing, link your public connection, review the details and submit it. Track the review in the Submitted section.",
+      "actor": "human",
+      "why": "Submission and the reviewer's feedback go through a person, by email.",
+      "fields": [
+        {
+          "name": "Listing name and description",
+          "meaning": "What people see in the Marketplace.",
+          "required": "yes",
+          "example": "Acme Sync: two-way sync with Acme",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Category and tags",
+          "meaning": "Where the listing appears in the Marketplace.",
+          "required": "unknown",
+          "example": "Productivity",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Images and logo",
+          "meaning": "Listing artwork.",
+          "required": "unknown",
+          "example": "logo.png, screenshots",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Public connection",
+          "meaning": "The connection the listing installs. It must use the Any workspace scope.",
+          "required": "yes",
+          "example": "Acme Sync",
+          "editable_later": "unknown"
+        }
+      ],
+      "sources": [
+        "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing"
+      ],
+      "confidence": "official"
+    }
+  ],
+  "scopes": [
+    {
+      "name": "Read content",
+      "purpose": "Read pages, databases and blocks the user shared.",
+      "triggers_review": "no",
+      "source": "https://developers.notion.com/reference/capabilities",
+      "confidence": "official"
+    },
+    {
+      "name": "Update content",
+      "purpose": "Change existing content, but not create new pages.",
+      "triggers_review": "no",
+      "source": "https://developers.notion.com/reference/capabilities",
+      "confidence": "official"
+    },
+    {
+      "name": "Insert content",
+      "purpose": "Create new content, without reading full objects.",
+      "triggers_review": "no",
+      "source": "https://developers.notion.com/reference/capabilities",
+      "confidence": "official"
+    },
+    {
+      "name": "Read comments",
+      "purpose": "Read comments on pages and blocks.",
+      "triggers_review": "no",
+      "source": "https://developers.notion.com/reference/capabilities",
+      "confidence": "official"
+    },
+    {
+      "name": "Insert comments",
+      "purpose": "Add comments to a page or an existing discussion.",
+      "triggers_review": "no",
+      "source": "https://developers.notion.com/reference/capabilities",
+      "confidence": "official"
+    },
+    {
+      "name": "User information with email addresses",
+      "purpose": "User objects include email. Pick “without email” or “no user information” if you don't need it.",
+      "triggers_review": "no",
+      "source": "https://developers.notion.com/reference/capabilities",
+      "confidence": "official"
+    }
+  ],
+  "pre_approval_limits": [
+    {
+      "limit": "No approval needed to start",
+      "detail": "Authorization works as soon as client credentials and a redirect URI are set. Marketplace submission or review isn't required.",
+      "source": "https://developers.notion.com/guides/authorization/overview",
+      "confidence": "official"
+    },
+    {
+      "limit": "180 requests per minute per connection",
+      "detail": "600 per minute on Business and Enterprise workspaces, over a fixed 60-second window. Querying a data source has its own limit of about 3 requests per second.",
+      "source": "https://developers.notion.com/reference/request-limits",
+      "confidence": "official"
+    },
+    {
+      "limit": "Access is per user and per page",
+      "detail": "A token reaches only the pages the authorizing user picked. Other members of the workspace must authorize separately.",
+      "source": "https://developers.notion.com/guides/authorization/overview",
+      "confidence": "official"
+    },
+    {
+      "limit": "Tokens are refreshed in pairs",
+      "detail": "Every refresh returns a new access token and a new refresh token. The docs don't state the access token's lifetime.",
+      "source": "https://developers.notion.com/guides/authorization/overview",
+      "confidence": "official"
+    }
+  ],
+  "review": {
+    "required": "optional",
+    "process": "Not needed to use OAuth. To appear in the Notion Marketplace, submit a listing; the Notion team reviews every submission and emails approval, or feedback you can address and resubmit. Public connections go through a Notion security review before they're listed.",
+    "wait": "5–10 business days",
+    "source": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+    "confidence": "official"
+  },
+  "glossary": [
+    {
+      "term": "Connection",
+      "definition": "What the Developer portal calls an integration you build: internal, OAuth (selected workspaces) or public.",
+      "source": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview"
+    },
+    {
+      "term": "Public connection",
+      "definition": "An OAuth integration that any Notion workspace can install. Each user who authorizes it gets their own access token.",
+      "source": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview"
+    },
+    {
+      "term": "Internal connection",
+      "definition": "A connection scoped to a single workspace with a static token, acting as its own bot user.",
+      "source": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview"
+    },
+    {
+      "term": "Installation scope",
+      "definition": "Which workspaces can install the connection: Any workspace, or selected workspaces. It can't be changed after creation.",
+      "source": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview"
+    },
+    {
+      "term": "Capabilities",
+      "definition": "Notion's permission settings for a connection: content, comment and user-information access. Notion uses these instead of OAuth scopes.",
+      "source": "https://developers.notion.com/reference/capabilities"
+    },
+    {
+      "term": "Page picker",
+      "definition": "The step of authorization where users choose which pages and databases to share with the connection.",
+      "source": "https://developers.notion.com/guides/authorization/overview"
+    },
+    {
+      "term": "Developer portal",
+      "definition": "app.notion.com/developers, where you create, manage and list connections and tokens.",
+      "source": "https://www.notion.com/releases/2026-05-13"
+    },
+    {
+      "term": "Marketplace",
+      "definition": "Notion's directory of connections. Listing is optional and every submission is reviewed.",
+      "source": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing"
+    }
+  ],
+  "common_issues": [
+    {
+      "issue": "The connection can't see a page",
+      "fix": "The user didn't share it in the page picker. Ask them to authorize again and select the page or a parent page, which shares its children.",
+      "source": "https://developers.notion.com/guides/authorization/overview",
+      "confidence": "official"
+    },
+    {
+      "issue": "The token exchange fails after adding a second redirect URI",
+      "fix": "With more than one redirect URI registered, redirect_uri becomes required in the token request. Send the same value you used in the authorization URL.",
+      "source": "https://developers.notion.com/guides/authorization/overview",
+      "confidence": "official"
+    },
+    {
+      "issue": "Created with selected workspaces, now needs to be public",
+      "fix": "Installation scope can't be changed. Create a new connection with Any workspace and move users to it.",
+      "source": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "confidence": "official"
+    },
+    {
+      "issue": "429 responses under load",
+      "fix": "Wait for the Retry-After time (at most 60 seconds) and spread requests across the minute; data source queries have a separate ~3 requests/second limit.",
+      "source": "https://developers.notion.com/reference/request-limits",
+      "confidence": "official"
+    }
+  ],
+  "changes_last_12_months": [
+    {
+      "date": "2026-05-13",
+      "change": "New Developer portal at app.notion.com/developers for creating, managing and listing connections and tokens. Any member can now build connections, not only Workspace Owners.",
+      "source": "https://www.notion.com/releases/2026-05-13"
+    },
+    {
+      "date": "2026-08-19",
+      "change": "Developer tools moved into a Developer section of the workspace sidebar (Settings → Developer → Enable developer features).",
+      "source": "https://www.notion.com/releases/2026-08-19"
+    },
+    {
+      "date": "2026-09-09",
+      "change": "Rate limits became plan-based: 180 requests/min per connection, 600 on Business and Enterprise, with Retry-After capped at 60 seconds.",
+      "source": "https://developers.notion.com/page/changelog"
+    }
+  ],
+  "conflicts": [],
+  "unknowns": [
+    "Whether http://localhost redirect URIs are accepted, and whether HTTPS is enforced for redirect URIs.",
+    "How redirect URIs are matched (exactly, by prefix, or with wildcards).",
+    "How long access tokens for public connections last before a refresh is needed.",
+    "Which connection fields can be edited after creation (installation scope can't)."
+  ],
+  "provider_email_draft": "Hi Notion developer team,\n\nWe're building a public connection and couldn't find these in the docs:\n\n1. Are http://localhost redirect URIs accepted during development, and is HTTPS required in production?\n2. Are redirect URIs matched exactly, or by prefix?\n3. How long do access tokens for public connections last?\n4. Which connection settings can be changed after creation, apart from installation scope?\n\nThanks for your help,\n[Your name]\n[Your company]",
+  "sources": [
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/overview",
+      "title": "Public integrations",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/oauth-integrations/overview",
+      "title": "OAuth integrations",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.notion.com/guides/authorization/overview",
+      "title": "Authorization",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.notion.com/guides/connections-and-tokens/public-integrations/marketplace-listing",
+      "title": "List on the Marketplace",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.notion.com/reference/capabilities",
+      "title": "Capabilities",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.notion.com/reference/request-limits",
+      "title": "Request limits",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.notion.com/page/changelog",
+      "title": "Notion API changelog",
+      "date": "",
+      "kind": "changelog",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://www.notion.com/releases/2026-05-13",
+      "title": "3.5: Notion Developer Platform",
+      "date": "2026-05-13",
+      "kind": "changelog",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://www.notion.com/releases/2026-08-19",
+      "title": "Your Developer Portal, now in the sidebar",
+      "date": "2026-08-19",
+      "kind": "changelog",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    }
+  ],
+  "last_verified": "2026-12-06",
+  "checks": {
+    "links_checked": 10,
+    "broken": [],
+    "stale": [],
+    "moved": [],
+    "downgraded_claims": 0,
+    "checked_at": "2026-12-06T05:43:49.438Z"
+  },
+  "meta": {
+    "generated": false,
+    "hand_checked": true
+  }
+}

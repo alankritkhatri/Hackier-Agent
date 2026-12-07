@@ -1,0 +1,543 @@
+{
+  "product": "Gmail API",
+  "official_domain": "google.com",
+  "portal_url": "https://console.cloud.google.com/auth/overview",
+  "auth_model": {
+    "kind": "oauth2",
+    "self_serve": true,
+    "summary": "Gmail uses Google's OAuth 2.0 through a Google Cloud project: you set up the Google Auth Platform (branding, audience, data access), enable the Gmail API and create an OAuth client. Anyone can do this, but a public app that requests Gmail's sensitive or restricted scopes must pass Google's verification, and restricted-scope data stored or sent through your servers also needs a CASA security assessment.",
+    "app_types": [
+      {
+        "name": "Web application",
+        "when_to_use": "Server-side apps that receive the authorization code at an HTTPS redirect URI."
+      },
+      {
+        "name": "Desktop app (installed)",
+        "when_to_use": "Native apps that listen on a loopback address such as http://127.0.0.1:port."
+      },
+      {
+        "name": "Internal audience",
+        "when_to_use": "Only users in your own Google Workspace organization. No verification needed."
+      }
+    ],
+    "sources": [
+      "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "https://developers.google.com/identity/protocols/oauth2/native-app",
+      "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview"
+    ],
+    "confidence": "official"
+  },
+  "app_type_recommended": "Web application",
+  "difficulty": {
+    "score": 4,
+    "reason": "Most useful Gmail scopes (readonly, modify, compose, metadata) are restricted: they need restricted-scope verification and, if the data reaches your servers, a CASA security assessment renewed every 12 months. Only sending (gmail.send) stays at the lighter sensitive-scope level."
+  },
+  "time": {
+    "setup_minutes": "~30 min (estimate)",
+    "approval_wait": "Up to 10 days for sensitive scopes · several weeks for restricted scopes, plus the security assessment",
+    "sources": [
+      "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification"
+    ],
+    "confidence": "official"
+  },
+  "localhost": {
+    "allowed": "yes",
+    "notes": "Localhost URIs, including localhost IP addresses, are exempt from the HTTPS rule. Google's own examples use http://localhost:8080 for testing.",
+    "source": "https://developers.google.com/identity/protocols/oauth2/web-server",
+    "confidence": "official"
+  },
+  "redirect_uri_rules": {
+    "https_required": "yes",
+    "localhost_allowed": "yes",
+    "loopback_ip_allowed": "yes",
+    "wildcards_allowed": "no",
+    "exact_match": "yes",
+    "notes": "The redirect_uri must exactly match an authorized redirect URI, or Google returns redirect_uri_mismatch. Hosts can't be raw IP addresses (localhost IPs excepted), the TLD must be on the public suffix list, and URIs can't contain wildcards, fragments, userinfo, path traversal or URL-shortener domains.",
+    "sources": [
+      "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "https://developers.google.com/identity/protocols/oauth2/native-app"
+    ],
+    "confidence": "official"
+  },
+  "prerequisites": [
+    {
+      "item": "A Google account and a Google Cloud project",
+      "detail": "Use separate projects for testing and production: Google recommends it and only production needs verification.",
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A public homepage for the app",
+      "detail": "Reachable without signing in, clearly about this app. A Play Store or Facebook page doesn't count.",
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A privacy policy on the same domain",
+      "detail": "Linked from the consent screen, and saying how the app accesses, uses, stores or shares Google user data.",
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "Authorized domains verified in Google Search Console",
+      "detail": "Verified by an account that is an Owner or Editor of the Cloud project.",
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A demo video (for sensitive or restricted scopes)",
+      "detail": "Unlisted on YouTube, in English, showing the consent screen with your app name, your OAuth client ID in the address bar, and what each requested scope is used for.",
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification"
+      ],
+      "confidence": "official"
+    },
+    {
+      "item": "A CASA security assessment (restricted scopes on servers)",
+      "detail": "Required if restricted-scope data is accessed from or through your servers. Done by a Google-empanelled assessor and repeated at least every 12 months.",
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification"
+      ],
+      "confidence": "official"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Create or choose a Google Cloud project",
+      "detail": "In the Google Cloud console, create a project for this app (a separate one for production is recommended).",
+      "actor": "human",
+      "why": "Needs a signed-in Google account and accepting Google Cloud's terms.",
+      "fields": [],
+      "sources": [
+        "https://developers.google.com/workspace/gmail/api/quickstart/nodejs"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Enable the Gmail API",
+      "detail": "Enable it in the console, or run gcloud services enable gmail.googleapis.com --project=PROJECT_ID.",
+      "actor": "agent",
+      "why": "A single gcloud command once the CLI is authenticated.",
+      "fields": [],
+      "sources": [
+        "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Set up the Google Auth Platform",
+      "detail": "Go to Google Auth Platform → Branding and click Get Started. Fill in app information, choose the audience, add contact information, and agree to the Google API Services User Data Policy.",
+      "actor": "human",
+      "why": "It includes a legal agreement to Google's User Data Policy.",
+      "fields": [
+        {
+          "name": "App name",
+          "meaning": "Shown to users on the consent screen.",
+          "required": "yes",
+          "example": "Acme Mail",
+          "editable_later": "yes"
+        },
+        {
+          "name": "User support email",
+          "meaning": "Where users can ask about their consent.",
+          "required": "yes",
+          "example": "support@acme.dev",
+          "editable_later": "yes"
+        },
+        {
+          "name": "Audience (user type)",
+          "meaning": "Internal: only your Workspace organization. External: any Google account, starting in Testing.",
+          "required": "yes",
+          "example": "External",
+          "editable_later": "yes"
+        },
+        {
+          "name": "Contact information",
+          "meaning": "Email address Google uses to tell you about changes to the project.",
+          "required": "yes",
+          "example": "dev@acme.dev",
+          "editable_later": "yes"
+        }
+      ],
+      "sources": [
+        "https://developers.google.com/workspace/gmail/api/quickstart/nodejs",
+        "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Add test users",
+      "detail": "For an External app in Testing, open Audience → Test users → Add users. Only these accounts can authorize the app until it's published.",
+      "actor": "human",
+      "why": "Part of the console set-up, tied to real Google accounts.",
+      "fields": [],
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Declare your scopes under Data Access",
+      "detail": "Click Data Access → Add or Remove Scopes, add the narrowest Gmail scopes that do the job, then Save. Every sensitive or restricted scope you add will need a justification at verification.",
+      "actor": "human",
+      "why": "Choosing scopes decides which verification you face: a product decision.",
+      "fields": [],
+      "sources": [
+        "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+        "https://developers.google.com/workspace/gmail/api/auth/scopes"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Create the OAuth client",
+      "detail": "On the Clients page, click Create Client, choose Web application, fill in the form and click Create. Download client_secret.json and keep it out of your source tree: the secret can't be viewed or downloaded again later.",
+      "actor": "human",
+      "why": "The secret is shown once to a signed-in person.",
+      "fields": [
+        {
+          "name": "Application type",
+          "meaning": "Which OAuth flow the client uses.",
+          "required": "yes",
+          "example": "Web application",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Name",
+          "meaning": "Internal label for the client in the console.",
+          "required": "unknown",
+          "example": "Acme web (prod)",
+          "editable_later": "unknown"
+        },
+        {
+          "name": "Authorized JavaScript origins",
+          "meaning": "Origins allowed to start browser-based flows. No path, query or fragment.",
+          "required": "no",
+          "example": "https://app.acme.dev",
+          "editable_later": "yes"
+        },
+        {
+          "name": "Authorized redirect URIs",
+          "meaning": "Where Google sends the authorization code. Must follow Google's validation rules and is matched exactly.",
+          "required": "yes",
+          "example": "https://app.acme.dev/oauth2callback",
+          "editable_later": "yes"
+        }
+      ],
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/web-server",
+        "https://developers.google.com/identity/openid-connect/openid-connect"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Build and test the flow in Testing mode",
+      "detail": "Implement the web-server flow and test with your test users. Expect the tester warning screen, and refresh tokens that expire after 7 days unless you only request openid, email and profile.",
+      "actor": "agent",
+      "why": "Code and automated tests; a test user signs in once.",
+      "fields": [],
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2"
+      ],
+      "confidence": "official"
+    },
+    {
+      "title": "Publish and submit for verification",
+      "detail": "Set the app to production. Brand verification runs first (usually minutes, 2–3 business days if branding changed); its result is valid for 7 days, so publish within that window. Then submit data access verification with a justification per scope and the demo video. Restricted scopes add the CASA security assessment.",
+      "actor": "human",
+      "why": "Google's reviewers correspond with a person and may ask for changes.",
+      "fields": [],
+      "sources": [
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+        "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification"
+      ],
+      "confidence": "official"
+    }
+  ],
+  "scopes": [
+    {
+      "name": "https://www.googleapis.com/auth/gmail.send",
+      "purpose": "Send email on the user's behalf.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.metadata",
+      "purpose": "Read message metadata such as labels and headers, not bodies. Restricted.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.readonly",
+      "purpose": "Read messages and settings. Restricted.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.compose",
+      "purpose": "Manage drafts and send email. Restricted.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.modify",
+      "purpose": "Read, compose and send, without permanent deletion. Restricted.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.insert",
+      "purpose": "Add emails into the mailbox. Restricted.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://www.googleapis.com/auth/gmail.settings.basic",
+      "purpose": "Manage email settings and filters. Restricted.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "https://mail.google.com/",
+      "purpose": "Full access, including permanent deletion. Restricted: only request it if you must bypass the trash.",
+      "triggers_review": "yes",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "confidence": "official"
+    },
+    {
+      "name": "openid email profile",
+      "purpose": "Basic sign-in identity. Apps that request only these avoid the 7-day refresh-token limit in Testing.",
+      "triggers_review": "no",
+      "source": "https://developers.google.com/identity/protocols/oauth2",
+      "confidence": "official"
+    }
+  ],
+  "pre_approval_limits": [
+    {
+      "limit": "Testing: 100 test users, allowlist only",
+      "detail": "Only accounts on the test-user list can authorize, with a hard cap of 100, and they see a warning that the app is in testing.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview",
+      "confidence": "official"
+    },
+    {
+      "limit": "Testing: refresh tokens expire after 7 days",
+      "detail": "For External apps in Testing, unless the only scopes are openid, email and profile.",
+      "source": "https://developers.google.com/identity/protocols/oauth2",
+      "confidence": "official"
+    },
+    {
+      "limit": "Published but unverified: warning screen and 100-user cap",
+      "detail": "With sensitive or restricted scopes, users see the unverified-app warning and at most 100 users in total can authorize.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview",
+      "confidence": "official"
+    },
+    {
+      "limit": "100 refresh tokens per account per client",
+      "detail": "Creating the 101st silently invalidates the oldest. Refresh tokens with Gmail scopes also stop working when the user changes their password.",
+      "source": "https://developers.google.com/identity/protocols/oauth2",
+      "confidence": "official"
+    }
+  ],
+  "review": {
+    "required": "yes",
+    "process": "Public apps with sensitive or restricted Gmail scopes need verification. Brand verification comes first, then data access verification: homepage, privacy policy, verified authorized domains, a justification per scope and a demo video. Restricted scopes also need a CASA security assessment if the data reaches your servers, renewed at least every 12 months. Internal apps, personal use and testing projects are exempt.",
+    "wait": "Up to 10 days (sensitive) · several weeks (restricted)",
+    "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+    "confidence": "official"
+  },
+  "glossary": [
+    {
+      "term": "Google Auth Platform",
+      "definition": "The Cloud console area with Branding, Audience, Data Access and Clients pages, which replaces the old OAuth consent screen settings.",
+      "source": "https://developers.google.com/workspace/gmail/api/quickstart/nodejs"
+    },
+    {
+      "term": "Sensitive scope",
+      "definition": "A scope that reaches specific Google user data and needs additional OAuth app verification.",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes"
+    },
+    {
+      "term": "Restricted scope",
+      "definition": "A scope with wide access to Google user data. It needs restricted-scope verification, and a security assessment if the data is stored or sent through servers.",
+      "source": "https://developers.google.com/workspace/gmail/api/auth/scopes"
+    },
+    {
+      "term": "CASA",
+      "definition": "The App Defense Alliance's Cloud Application Security Assessment framework, used for restricted-scope security assessments by Google-empanelled assessors.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification"
+    },
+    {
+      "term": "Publishing status",
+      "definition": "Testing (allowlisted test users only) or published (any Google user).",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview"
+    },
+    {
+      "term": "User type",
+      "definition": "Internal (your Workspace organization only, no verification) or External (any Google account).",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview"
+    },
+    {
+      "term": "Test users",
+      "definition": "The allowlist of accounts that can use an External app in Testing, capped at 100.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview"
+    },
+    {
+      "term": "Brand verification",
+      "definition": "Google's check of your app name, logo and domains; it must pass before data access verification.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification"
+    }
+  ],
+  "common_issues": [
+    {
+      "issue": "Error 400: redirect_uri_mismatch",
+      "fix": "The redirect_uri in your request must exactly match one of the client's authorized redirect URIs, including scheme, port and path.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/native-app",
+      "confidence": "official"
+    },
+    {
+      "issue": "Users get logged out after a week",
+      "fix": "External apps in Testing get refresh tokens that expire in 7 days. Publish the app (and verify it if needed) for long-lived tokens.",
+      "source": "https://developers.google.com/identity/protocols/oauth2",
+      "confidence": "official"
+    },
+    {
+      "issue": "Old refresh tokens stop working without warning",
+      "fix": "Each account can hold 100 refresh tokens per client; new ones evict the oldest. Reuse stored tokens instead of re-authorizing.",
+      "source": "https://developers.google.com/identity/protocols/oauth2",
+      "confidence": "official"
+    },
+    {
+      "issue": "Lost the client secret",
+      "fix": "It can't be viewed or downloaded again after creation. Create a new credential and update your config; store client_secret.json outside your source tree.",
+      "source": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "confidence": "official"
+    }
+  ],
+  "changes_last_12_months": [],
+  "conflicts": [],
+  "unknowns": [
+    "What a CASA security assessment costs: Google's pages don't say; it's set by the assessor.",
+    "Exact wait for brand plus data access verification in busy periods: Google gives \"up to 10 days\" and \"several weeks\" only."
+  ],
+  "provider_email_draft": "Hello Google OAuth verification team,\n\nWe're preparing verification for a web app that uses the Gmail API, and have two questions the docs don't answer:\n\n1. If our app only reads message metadata (gmail.metadata) and processes it in the browser without storing it on our servers, is a CASA security assessment still required?\n2. Is there a typical timeline for restricted-scope verification we can plan around?\n\nProject ID: [your project ID]\n\nThank you,\n[Your name]",
+  "sources": [
+    {
+      "url": "https://developers.google.com/workspace/gmail/api/auth/scopes",
+      "title": "Choose Gmail API scopes",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "title": "Using OAuth 2.0 for Web Server Applications",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/native-app",
+      "title": "OAuth 2.0 for iOS & Desktop Apps",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2",
+      "title": "Using OAuth 2.0 to Access Google APIs",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/openid-connect/openid-connect",
+      "title": "OpenID Connect",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview",
+      "title": "OAuth app state overview",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "title": "Sensitive scope verification",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "title": "Restricted scope verification",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/workspace/gmail/api/quickstart/nodejs",
+      "title": "Gmail API Node.js quickstart",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    },
+    {
+      "url": "https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server",
+      "title": "Configure the Gmail MCP server",
+      "date": "",
+      "kind": "official",
+      "status": 200,
+      "ok": true,
+      "stale": false
+    }
+  ],
+  "last_verified": "2026-12-06",
+  "checks": {
+    "links_checked": 11,
+    "broken": [],
+    "stale": [],
+    "moved": [],
+    "downgraded_claims": 0,
+    "checked_at": "2026-12-06T05:43:47.854Z"
+  },
+  "meta": {
+    "generated": false,
+    "hand_checked": true
+  }
+}
