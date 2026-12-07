@@ -7173,9 +7173,15 @@ main {
   display: grid;
   /* The two agent prompts side by side, one per column. */
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
+  align-items: stretch;
   gap: var(--s3);
   margin-top: var(--s3);
+}
+/* Equal-height cards: each card spans 4 shared rows (label, title, buttons,
+   details), so titles and Copy buttons line up across both columns. */
+.ap-stack > .ap-card {
+  grid-row: span 4;
+  grid-template-rows: subgrid;
 }
 @media (max-width: 900px) {
   .ap-stack {

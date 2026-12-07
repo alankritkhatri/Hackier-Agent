@@ -22,14 +22,18 @@ backend/    FastAPI + Pydantic AI           Exa search, Firecrawl, Kimi, Postgre
 
 ## Setup
 
-### Requirements
+<details>
+<summary><b>Requirements</b></summary>
 
 - Python 3.13 or 3.14 (**not 3.15**: see [Limitations](#limitations)) and [uv](https://docs.astral.sh/uv/)
 - Node.js 20+
 - API keys: [Exa](https://dashboard.exa.ai), [Firecrawl](https://firecrawl.dev/app/api-keys), [Kimi](https://platform.kimi.ai)
 - Postgres, optional but recommended. [Supabase](https://supabase.com/dashboard) works out of the box. pgvector is needed for the chat's page search.
 
-### Run locally
+</details>
+
+<details>
+<summary><b>Run locally</b></summary>
 
 ```bash
 cd backend
@@ -45,7 +49,10 @@ Leave `VITE_API_URL` empty in `frontend/.env` when you work locally. With it emp
 
 Without uv: `python -m venv .venv`, activate it, `pip install -r requirements.txt`, then `fastapi dev`.
 
-### Run as one process
+</details>
+
+<details>
+<summary><b>Run as one process</b></summary>
 
 ```bash
 cd frontend && npm run build  # writes frontend/dist
@@ -54,14 +61,22 @@ cd ../backend && uv run fastapi run
 
 When `frontend/dist` exists, the backend serves it too, so http://localhost:8000 is the whole app. Rebuild after any frontend change: port 8000 shows the last build, not your source.
 
-### Check it's working
+</details>
+
+<details>
+<summary><b>Check it's working</b></summary>
 
 ```bash
 curl http://localhost:8000/api/health
 # {"ok":true,"live":true,"missing":[],"model":"kimi-k3","search":"exa","scrape":"firecrawl","db":true}
 ```
 
+</details>
+
 ## How a guide is made
+
+<details>
+<summary><b>8 steps, from search to saved guide</b></summary>
 
 1. **Identify** the product the developer means: 1 Exa search, then a typed agent picks between candidates.
 2. **Check OAuth**: does the product let third-party apps use OAuth at all? This also starts the research searches in the background, so pages are often ready when research begins.
@@ -76,7 +91,12 @@ curl http://localhost:8000/api/health
 7. **Support contacts** are looked up while the guide is written (see below).
 8. **Save**: the guide, every page read, and chunks of those pages with embeddings for the chat.
 
+</details>
+
 ## Key decisions
+
+<details>
+<summary><b>9 decisions and why</b></summary>
 
 **Only cite what was read.** The agent may only cite pages it was given or fetched itself. A validator removes any other URL, and the verify step checks every quoted sentence against its page. A guide that says "uncertain" is better than one that sounds sure and is wrong.
 
@@ -96,7 +116,16 @@ curl http://localhost:8000/api/health
 
 **Works without keys or a database.** Without keys, the app runs a demo with a built-in Notion guide. Without a database, research still works but nothing is cached or saved.
 
+</details>
+
+## Verification
+
+We checked 46 claims from four generated guides (GitHub, Box, Slack, Mercury) against the providers' current docs and with live endpoint probes. 70% were correct and 8 were wrong; the errors cluster where the agent wrote from community posts instead of official pages. Details, evidence and fixes: [VERIFICATION.md](VERIFICATION.md).
+
 ## Limitations
+
+<details>
+<summary><b>11 known limitations</b></summary>
 
 - **Guides are only as good as the provider's public docs.** Providers that put setup behind a login, a sales call or a partner form (Mercury, for example) get thinner guides, with more steps marked *uncertain* or "contact provider".
 - **Code snippets are model-written.** Their URLs are checked against the docs, but the code itself isn't run or compiled. Read it before you use it, especially the token handling.
@@ -109,7 +138,7 @@ curl http://localhost:8000/api/health
 - **Python 3.15 isn't supported yet.** `onnxruntime`, needed for the embeddings, has no 3.15 build, so `requires-python` is capped below 3.15.
 - **The embedding model downloads on first use** (about 70 MB into `backend/.cache/fastembed`). That makes the first chat search slow, and it needs disk space on the host.
 - **No accounts.** Saved guides are visible to anyone with the link, and the "recently researched" list is shared by everyone using the same backend.
-
+</details>
 
 ## Project layout
 

@@ -112,7 +112,10 @@ export function AgentPromptBox({ g }: { g: Guide }) {
         onChange={(e) => setRedirectInput(e.target.value)}
       />
       {!redirectInput.trim() && (
-        <small className="ap__hint">Enter your app's callback URL. Until then, the prompts use this example.</small>
+        <small className="ap__hint">
+          Enter your app's callback URL. Until then, the prompts use this
+          example.
+        </small>
       )}
     </label>
   );
@@ -132,6 +135,7 @@ export function AgentPromptBox({ g }: { g: Guide }) {
           </p>
           <h3 className="ap-card__title">
             Set up the app on {g.product.name}'s website using Agent's Cowork
+            (Claude Cowork,ChatGPT work,etc)
           </h3>
 
           <div className="ap__row">
