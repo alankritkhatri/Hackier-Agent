@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     cache_days: int = 7
 
     cors_origins: list[str] = ["http://localhost:5173"]
+
+    @field_validator("cors_origins")
+    @classmethod
+    def bare_origins(cls, v: list[str]) -> list[str]:
+        """A browser's Origin has no trailing slash: "https://site.dev/" would never match, so it is trimmed."""
+        return [o.strip().rstrip("/") for o in v if o.strip()]
 
     @property
     def has_keys(self) -> bool:
