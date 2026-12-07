@@ -21,6 +21,7 @@ A guide has:
 - I gave both options to set up the OAuth app end to end: manually, and also via two agent prompts, one for code setup and another for platform setup via a Claude Cowork/ChatGPT work session.
 - Used Exa for search, Firecrawl for scraping and Kimi K3 for reasoning and summarisation.
 - Created a screen recording GIF of the platform for the Notion guide, as an exact setup reference. Doing this for all apps would be hard due to credentials, but possible.
+- I decided to ask the user if there is something particular they are looking for or somewhere where they are stuck before starting a new research guide 
 - I set up an OAuth app for GitHub and Notion myself before starting the project, to understand the pain points, use cases and problem statements.
 - Built a chatbot as well, to help if anyone is stuck at some step or has particular questions about the whole guide.
 - Researched support emails and key support people, with their LinkedIn profiles and emails, and a draft email for faster access to support.
