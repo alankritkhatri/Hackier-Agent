@@ -233,9 +233,15 @@ export async function health(): Promise<Health> {
     const r = await fetch(`${API}/api/health`, { cache: "no-store" });
     if (!r.ok) throw new Error();
     const j = await r.json();
-    return { live: Boolean(j.live), db: Boolean(j.db), model: j.model };
+    return {
+      live: Boolean(j.live),
+      db: Boolean(j.db),
+      model: j.model,
+      reachable: true,
+      missing: Array.isArray(j.missing) ? j.missing.map(String) : [],
+    };
   } catch {
-    return { live: false, db: false };
+    return { live: false, db: false, reachable: false, missing: [] };
   }
 }
 

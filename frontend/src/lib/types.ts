@@ -194,6 +194,10 @@ export interface Health {
   live: boolean;
   db: boolean;
   model?: string;
+  /** False when /api/health did not answer: the server is down or the URL is wrong. */
+  reachable: boolean;
+  /** Names of the API keys the server lacks, e.g. ["KIMI_API_KEY"]. */
+  missing: string[];
 }
 
 export type CommunityKind = "reddit" | "github" | "stackoverflow" | "youtube" | "blog" | "forum";

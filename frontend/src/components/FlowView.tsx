@@ -8,6 +8,7 @@ import {
 } from "react";
 import { estimate, remainingText } from "../lib/estimate";
 import type {
+  Health,
   OAuthCheck,
   Product,
   ProgressEvent,
@@ -260,20 +261,43 @@ export function ErrorBlock({
 
 export function DemoOnly({
   query,
+  health,
   onSample,
   onHome,
 }: {
   query: string;
+  health: Health | null;
   onSample: () => void;
   onHome: () => void;
 }) {
+  const missing = health?.missing ?? [];
   return (
     <div className="pcard">
       <div className="notice">
-        <strong>Live research is off.</strong> The server has no API keys (or is
-        not running), so Hackier can only show its built-in Notion sample. Add{" "}
-        <code>EXA_API_KEY</code> and <code>KIMI_API_KEY</code> to{" "}
-        <code>backend/.env</code> and restart the backend to research “{query}”.
+        <strong>Live research is off,</strong> so Hackier can only show its
+        built-in Notion sample.{" "}
+        {health && !health.reachable ? (
+          <>
+            The backend isn't answering: check it is running and that{" "}
+            <code>VITE_API_URL</code> points at it.
+          </>
+        ) : (
+          <>
+            The backend is missing{" "}
+            {missing.length
+              ? missing.map((k, i) => (
+                  <span key={k}>
+                    {i ? (i === missing.length - 1 ? " and " : ", ") : ""}
+                    <code>{k}</code>
+                  </span>
+                ))
+              : "its API keys"}
+            . Add {missing.length === 1 ? "it" : "them"} to its environment
+            variables (<code>backend/.env</code> locally, or your host's
+            settings) and restart it
+          </>
+        )}{" "}
+        to research “{query}”.
       </div>
       <div className="pcard__actions">
         <button className="btn btn--ink" type="button" onClick={onSample}>

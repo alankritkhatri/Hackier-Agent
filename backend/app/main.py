@@ -129,7 +129,15 @@ async def http_error(_, exc: HTTPException):
 
 @app.get("/api/health")
 async def health() -> dict:
-    return {"ok": True, "live": settings.has_keys, "model": settings.kimi_model, "search": "exa", "scrape": "firecrawl", "db": db.available()}
+    return {
+        "ok": True,
+        "live": settings.has_keys,
+        "missing": settings.missing_key_names,  # names of unset keys, so the UI can say which to add
+        "model": settings.kimi_model,
+        "search": "exa",
+        "scrape": "firecrawl",
+        "db": db.available(),
+    }
 
 
 @app.post("/api/identify")

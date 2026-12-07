@@ -55,12 +55,17 @@ class Settings(BaseSettings):
         return bool(self.exa_api_key and self.firecrawl_api_key and self.kimi_api_key)
 
     @property
-    def missing_keys(self) -> str:
-        return " and ".join(k for k, v in (
+    def missing_key_names(self) -> list[str]:
+        """Names of the required keys that are not set. Names only: never the values."""
+        return [k for k, v in (
             ("EXA_API_KEY", self.exa_api_key),
             ("FIRECRAWL_API_KEY", self.firecrawl_api_key),
             ("KIMI_API_KEY", self.kimi_api_key),
-        ) if not v)
+        ) if not v]
+
+    @property
+    def missing_keys(self) -> str:
+        return " and ".join(self.missing_key_names)
 
 
 @lru_cache

@@ -435,6 +435,7 @@ export default function App() {
         body = (
           <DemoOnly
             query={query}
+            health={health}
             onSample={() => startResearch(api.SAMPLE_PRODUCT)}
             onHome={() => goHome()}
           />
