@@ -4,7 +4,8 @@
 - **Repo:** https://github.com/alankritkhatri/Hackier-Agent
 - **Ready-made guides:** https://hackier.alankrit.dev/guides
 - **Time per new guide:** about 3–5 minutes. Rate limits on Kimi, Exa and Firecrawl add to it; higher plans would cut that down.
-
+- • If by any chance live guide generation or anything fails then press try again it will continue from there
+  
 Hackier researches how to register an OAuth app with a third-party provider (Notion, Box, Mercury…) and get it approved, then turns what it finds into a step-by-step guide. Every step cites the page it came from, and code checks the citations before you see them.
 
 A guide has:
