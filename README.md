@@ -56,50 +56,6 @@ curl http://localhost:8000/api/health
 # {"ok":true,"live":true,"missing":[],"model":"kimi-k3","search":"exa","scrape":"firecrawl","db":true}
 ```
 
-| Field | `false` / non-empty means |
-|---|---|
-| `live` | A required key is not set. Searches are refused and the app shows its built-in Notion sample. |
-| `missing` | The names of the unset keys. |
-| `db` | `DATABASE_URL` is empty or unreachable. Guides still work but aren't saved or cached. |
-
-`/api/health` only checks that the keys are set, not that they work. `/docs` lists every endpoint.
-
-### Deploy
-
-The backend and the frontend deploy separately.
-
-**Backend on FastAPI Cloud** (or any host that runs `fastapi run`), from `backend/`:
-
-- `pyproject.toml` names the app (`[tool.fastapi] entrypoint = "app.main:app"`), and `.python-version` pins Python 3.14.
-- Set these environment variables on the host. `.env` is not deployed.
-  - `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `KIMI_API_KEY`
-  - `DATABASE_URL`
-  - `CORS_ORIGINS`: the frontend's address, as a **JSON list**: `["https://hackier.example.com"]`. A plain comma-separated value stops the backend from starting.
-
-**Frontend on Vercel** (or any static host), from `frontend/`:
-
-- Build with `npm run build` and serve `dist/`.
-- Set `VITE_API_URL` to the backend's address, e.g. `https://hackier-agent.fastapicloud.dev`. It is fixed into the build, so redeploy after you change it.
-
-If the browser console says "blocked by CORS policy", the frontend's address is missing from the backend's `CORS_ORIGINS`.
-
-### Configuration
-
-All backend settings are environment variables, or lines in `backend/.env`.
-
-| Variable | Default | What it does |
-|---|---|---|
-| `EXA_API_KEY`, `FIRECRAWL_API_KEY`, `KIMI_API_KEY` | none | Required for live research |
-| `DATABASE_URL` | empty | Postgres URL. Supabase: Connect → **Session pooler** URI (works on IPv4) |
-| `CORS_ORIGINS` | `["http://localhost:5173"]` | Frontends allowed to call the API (JSON list) |
-| `CACHE_DAYS` | `7` | A saved guide younger than this is served instead of researched again |
-| `KIMI_MODEL` | `kimi-k3` | Model behind every agent |
-| `KIMI_REASONING_EFFORT` | `medium` | `low`, `medium`, `high` or `max`, used when writing the guide |
-| `KIMI_RPM`, `KIMI_CONCURRENCY` | `3`, `1` | Kimi requests per minute, and requests at once (match your tier) |
-| `MAX_FOLLOWUP_SEARCHES` | `1` | Extra searches the research agent may run on top of the fixed plan |
-| `FIRECRAWL_CONCURRENCY` | `8` | Pages Firecrawl reads at once (match your plan) |
-| `PAGE_CHARS`, `TOTAL_CHARS` | `6000`, `90000` | Page text kept per page, and per guide |
-
 ## How a guide is made
 
 1. **Identify** the product the developer means: 1 Exa search, then a typed agent picks between candidates.
