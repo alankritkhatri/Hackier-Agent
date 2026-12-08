@@ -5475,6 +5475,13 @@ a.tl__steps:hover {
 .guides__tier {
   margin-bottom: var(--s6);
 }
+/* Heading above the pre-built tiers, set apart from the tier labels below it. */
+.guides__group {
+  margin: var(--s4) 0 var(--s4);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
 .guides__tier-sub {
   text-transform: none;
   letter-spacing: 0;

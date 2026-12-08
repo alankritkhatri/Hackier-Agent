@@ -537,6 +537,14 @@ export default function App() {
     );
   }
 
+  const openSaved = async (id: string) => {
+    try {
+      openResult(await api.getGuide(id));
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not open that guide");
+    }
+  };
+
   return (
     <>
       <a className="skip-link" href="#main">
@@ -552,18 +560,14 @@ export default function App() {
           onSearch={startSearch}
           onPick={pickProvider}
           onGuides={() => openGuides()}
-          onOpenSaved={async (id) => {
-            try {
-              openResult(await api.getGuide(id));
-            } catch (e) {
-              toast(
-                e instanceof Error ? e.message : "Could not open that guide",
-              );
-            }
-          }}
+          onOpenSaved={openSaved}
         />
         {view === "guides" && (
-          <GuidesView onPick={pickProvider} onHome={() => goHome()} />
+          <GuidesView
+            onPick={pickProvider}
+            onHome={() => goHome()}
+            onOpenSaved={openSaved}
+          />
         )}
         {/* The guide page is used from the first draft on: the live draft and the finished guide render in the
             same place, so the switch keeps scroll position and checked steps. */}

@@ -1,17 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { GUIDES, TIERS, type PrebuiltGuide } from "../data/guides";
-import type { Product } from "../lib/types";
+import * as api from "../lib/api";
+import type { GuideListItem, Product } from "../lib/types";
 import { Logo } from "./common";
 import * as I from "./Icons";
 
 interface Props {
   onPick: (product: Product) => void;
   onHome: () => void;
+  /** Open a saved guide by id. */
+  onOpenSaved: (id: string) => void;
 }
 
-// /guides: pick one pre-built guide, then continue into the normal confirm → research flow.
-export function GuidesView({ onPick, onHome }: Props) {
+const LEVELS = ["Trivial", "Easy", "Moderate", "Hard", "Very hard"];
+
+// /guides: every guide anyone has created (latest per provider), then the pre-built list,
+// which continues into the normal confirm → research flow.
+export function GuidesView({ onPick, onHome, onOpenSaved }: Props) {
   const [selected, setSelected] = useState<PrebuiltGuide | null>(null);
+  const [saved, setSaved] = useState<GuideListItem[]>([]);
+
+  // Fetched on every visit, so a guide created a moment ago is listed.
+  useEffect(() => {
+    let alive = true;
+    api.listGuides(50).then((items) => alive && setSaved(items));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   return (
     <section className="view view--guides" aria-labelledby="guides-title">
@@ -21,12 +37,48 @@ export function GuidesView({ onPick, onHome }: Props) {
       </button>
       <header className="guides__head">
         <h1 id="guides-title" className="guides__title">
-          Pre-built guides
+          Guides
         </h1>
-        <p className="guides__sub">Pick one provider to start.</p>
+        <p className="guides__sub">Open a saved guide, or pick a provider to research.</p>
       </header>
 
-      <div role="radiogroup" aria-labelledby="guides-title">
+      {saved.length > 0 && (
+        <section className="guides__tier" aria-labelledby="saved-title">
+          <h2 className="guides__group" id="saved-title">
+            Saved guides
+            <span className="guides__tier-sub">
+              {saved.length} · created by anyone, open to all
+            </span>
+          </h2>
+          <div className="guides__grid" role="list">
+            {saved.map((g) => (
+              <div role="listitem" key={g.id}>
+                <button
+                  type="button"
+                  className="guide-card"
+                  onClick={() => onOpenSaved(g.id)}
+                  title={`Researched ${new Date(g.created_at).toLocaleDateString()}`}
+                >
+                  <Logo product={g.product} size="logo--sm" />
+                  <span className="guide-card__id">
+                    <span className="guide-card__name">{g.product.name}</span>
+                    <span className="guide-card__meta">
+                      {LEVELS[g.difficulty] ?? ""} · {g.steps} steps ·{" "}
+                      {new Date(g.created_at).toLocaleDateString()}
+                    </span>
+                  </span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <h2 className="guides__group" id="prebuilt-title">
+        Pre-built guides
+      </h2>
+
+      <div role="radiogroup" aria-labelledby="prebuilt-title">
         {TIERS.map((tier) => (
           <section
             key={tier.id}
