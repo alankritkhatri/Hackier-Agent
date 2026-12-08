@@ -17,7 +17,7 @@ import type {
 import { hostOf, isOfficial, safeUrl, shortUrl } from "../lib/url";
 import { AsciiField } from "./AsciiField";
 import { ExtLink, Logo, TileIcon } from "./common";
-import { ScopeNote } from "./ScopeNote";
+import { NOT_PROVIDER, ScopeNote } from "./ScopeNote";
 import * as I from "./Icons";
 
 export const STAGES: Record<number, string> = {
@@ -409,6 +409,8 @@ export function Confirm({
   const box = useRef<HTMLTextAreaElement>(null);
   useEffect(() => box.current?.focus({ preventScroll: true }), [c]);
   const host = hostOf(c.website) || hostOf(c.developer_portal);
+  const other = c.party && c.party !== "provider" ? NOT_PROVIDER[c.party] : null;
+  const docs = safeUrl(c.developer_portal) || safeUrl(c.website);
   const submit = (e?: FormEvent) => {
     e?.preventDefault();
     onConfirm(notes);
@@ -460,7 +462,29 @@ export function Confirm({
             </dd>
           </div>
         </dl>
-        <ScopeNote className="summary__scope" />
+        {other ? (
+          <div className="party-note" role="note">
+            <I.Info />
+            <div className="party-note__body">
+              <p className="party-note__title">
+                {c.name} is {other.kind}, not a provider
+              </p>
+              <p className="party-note__what">
+                {other.what} Hackier's guides are written for providers.
+              </p>
+              <p className="party-note__what">
+                {docs && (
+                  <>
+                    Its own docs: <ExtLink href={docs}>{shortUrl(docs)}</ExtLink>.{" "}
+                  </>
+                )}
+                You can still try: the guide will cover setting up OAuth through {c.name}.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <ScopeNote className="summary__scope" />
+        )}
         {hasOthers && (
           <button
             className="back-link summary__other"
@@ -498,7 +522,7 @@ export function Confirm({
             Research another product
           </button>
           <button className="btn btn--go" type="submit">
-            Create guide <span aria-hidden="true">→</span>
+            {other ? "Try anyway" : "Create guide"} <span aria-hidden="true">→</span>
           </button>
         </div>
       </form>

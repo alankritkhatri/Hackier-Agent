@@ -57,7 +57,11 @@ identify_agent = Agent(
         "You identify which software product a developer means so they can integrate with it over OAuth. "
         "You are given web search results. Use only URLs that appear in those results; never invent one. "
         "'developer_portal' is the official developer or API docs URL, or '' if none appears in the results. "
-        "'description' is one plain sentence. For 'ambiguous', list 2-3 products, most likely first."
+        "'description' is one plain sentence. For 'ambiguous', list 2-3 products, most likely first. "
+        "'party' is what the product IS in an OAuth connection, judged from what it mainly does: 'provider' "
+        "when it holds its users' own data and other apps connect to it; 'broker', 'unified_api', 'identity' or "
+        "'workflow' when it sits between apps and providers. A product that merely offers an API is still a "
+        "'provider'. When unsure, say 'provider'."
     ),
     defer_model_check=True,
 )
@@ -203,6 +207,15 @@ Rules:
   numbers done there, so the diagram links to them; every step appears on at least one actor or link.
   "domain" is a real domain from the documents, for the logo.
 - Every glossary "term" must appear verbatim in at least one step's title or detail.
+- NOT A PROVIDER: when the prompt says the product is a broker, unified API, sign-in platform or workflow
+  platform, the developer chose to research it anyway. Write the guide on setting up OAuth THROUGH it, as
+  its own docs describe: connecting a provider with the developer's own OAuth app (custom or "bring your
+  own" credentials: what to create at the provider, the platform's callback URL to register there, where
+  the client ID and secret go, which scopes to request), then calling it from the app. Only if its docs
+  show it acting as an OAuth server for third-party apps (e.g. "Sign in with <platform>" or an OAuth app
+  directory), cover that instead and say so in key_facts. The first key_fact names what it is, e.g. "Auth
+  broker: holds your OAuth apps for other providers". "marketplace" is the platform's own integration or
+  app directory, if any. The same rules apply: only what the documents say, cited.
 - "draft_email_to_provider" is a short, polite email asking about anything the documents did not answer.
 - "sources": every document you used.
 - Never use a URL that is not in the documents, except OAuth endpoint URLs stated in them.

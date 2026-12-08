@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { Party } from "../lib/types";
 import * as I from "./Icons";
 
 // What Hackier covers: guides for providers. The info button opens, on hover or focus, every kind of
@@ -20,6 +21,26 @@ const PARTIES: { type: string; does: string; examples: string; fit: Fit; note: s
   { type: "Security assessor", does: "Audits your app before sensitive access", examples: "CASA, Salesforce review", fit: "part", note: "Feeds difficulty" },
   { type: "AI agent / MCP client", does: "Uses the connection on a user's behalf", examples: "Claude, ChatGPT, Cursor", fit: "no", note: "Not covered" },
 ];
+
+/** For a product that is not a provider: what it is, shown on the confirm screen. */
+export const NOT_PROVIDER: Record<Exclude<Party, "provider">, { kind: string; what: string }> = {
+  broker: {
+    kind: "an integration platform (auth broker)",
+    what: "It stores your OAuth apps for other providers and runs the flow for you; users don't connect their own accounts on it to your app.",
+  },
+  unified_api: {
+    kind: "a unified API",
+    what: "It puts one API over many providers in a category and holds the OAuth apps for them.",
+  },
+  identity: {
+    kind: "a sign-in platform",
+    what: "It sits in your app's login and can hold your OAuth credentials for Google, GitHub and others.",
+  },
+  workflow: {
+    kind: "a workflow platform",
+    what: "It connects apps without code; some let you bring your own OAuth app.",
+  },
+};
 
 const FIT_LABEL: Record<Fit, string> = { yes: "Covered", part: "Partly", no: "No" };
 

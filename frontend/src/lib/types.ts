@@ -1,8 +1,13 @@
+/** What a product is in an OAuth connection. Hackier's guides are written for providers. */
+export type Party = "provider" | "broker" | "unified_api" | "identity" | "workflow";
+
 export interface Product {
   name: string;
   website: string;
   developer_portal: string;
   description: string;
+  /** Set by identify; missing on older guides and the built-in lists, which are providers. */
+  party?: Party;
 }
 
 export type Confidence = "verified" | "sourced" | "uncertain";

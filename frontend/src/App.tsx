@@ -229,7 +229,9 @@ export default function App() {
   /** A product with a saved guide opens that guide; otherwise show the confirm page. */
   async function confirmOrOpen(product: Product, hasOthers: boolean, c?: AbortController) {
     const h = await healthP.current;
-    if (h.live) {
+    // A broker, unified API, sign-in or workflow platform always shows the confirm screen, which says so.
+    const provider = !product.party || product.party === "provider";
+    if (h.live && provider) {
       const own = c ?? newController();
       setFlow({ kind: "identifying", status: `Looking for a saved ${product.name} guide…` });
       setView("flow");

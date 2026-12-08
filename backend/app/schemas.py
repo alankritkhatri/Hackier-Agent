@@ -12,6 +12,8 @@ from uuid import UUID
 from pydantic import BaseModel, Field, PrivateAttr, field_validator
 from pydantic.json_schema import SkipJsonSchema
 
+from .parties import Party
+
 UNKNOWN = "contact provider"
 Confidence = Literal["verified", "sourced", "uncertain"]
 
@@ -21,6 +23,14 @@ class Product(BaseModel):
     website: str = Field(default="", max_length=300)
     developer_portal: str = Field(default="", max_length=300)
     description: str = Field(default="", max_length=300)
+    party: Party = Field(
+        default="provider",
+        description="provider: holds users' data; third-party apps register OAuth apps with it (GitHub, Notion, Slack). "
+        "broker: integration platform that holds a developer's OAuth apps for other providers and runs the flow (Composio, Nango). "
+        "unified_api: one API over many providers in a category (Merge, Apideck). "
+        "identity: sign-in platform for an app's own login (Clerk, Auth0). "
+        "workflow: no-code automation platform (Zapier, n8n).",
+    )
 
 
 # ---------------------------------------------------------------- identify

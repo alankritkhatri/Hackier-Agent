@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from pydantic_ai.usage import UsageLimits
 
-from . import db, draft, exa, firecrawl, rag, support, trusted, verify
+from . import db, draft, exa, firecrawl, parties, rag, support, trusted, verify
 from .agents import (
     ResearchDeps,
     check_settings,
@@ -82,6 +82,9 @@ async def identify(query: str) -> IdentifyResult:
         if c.developer_portal and base_domain(c.developer_portal) not in seen_domains:
             c.developer_portal = ""
     out.candidates = out.candidates[:3]
+    # Well-known brokers, unified APIs, sign-in and workflow platforms are classified by domain, not by the model.
+    for c in out.candidates:
+        c.party = parties.known(c.website, c.developer_portal) or c.party
     return out
 
 
@@ -96,6 +99,11 @@ async def check_oauth(product: Product) -> OAuthCheck:
     """Does the product let third-party apps connect over OAuth? Run before the (long) research."""
     label = f"Checking whether {product.name} supports OAuth"
     progress("oauth-check", label, "running")
+
+    # Not a provider: the developer chose to research it anyway, so whether it offers OAuth to apps doesn't decide it.
+    if product.party != "provider":
+        progress("oauth-check", label, "done", "Skipped · not a provider")
+        return OAuthCheck(status="yes", reason="Not a provider: researching OAuth setup through it.")
 
     if await db.latest_guide(product, get_settings().cache_days):
         progress("oauth-check", label, "done", "Yes · saved guide on file")
@@ -153,8 +161,21 @@ class PlanItem:
     domains: list[str] | None = None  # search only these sites
 
 
-def research_plan(name: str, notes: str = "") -> list[PlanItem]:
+def research_plan(name: str, notes: str = "", party: str = "provider") -> list[PlanItem]:
     focus = [PlanItem("q-focus", "Looking into your particular question", f"{name} OAuth: {notes[:200]}", 3, False)] if notes else []
+    if party != "provider":
+        # Brokers, unified APIs, sign-in and workflow platforms: how OAuth is set up through them.
+        return focus + [
+            PlanItem("q-setup", f"Reading {name}'s docs on connecting a provider", f"{name} docs: connect an integration with OAuth, set up auth config", 4, True),
+            PlanItem("q-byo", f"Reading {name}'s docs on using your own OAuth app", f"{name} use your own OAuth app credentials: custom client ID and secret, callback redirect URL", 4, True),
+            PlanItem("q-scopes", f"Reading {name}'s scopes and permissions docs", f"{name} OAuth scopes permissions for integrations", 3, True),
+            PlanItem("q-server", f"Checking whether {name} is an OAuth server itself", f"{name} OAuth provider for third-party apps: register an OAuth application", 3, True),
+            PlanItem("q-changes", f"Scanning {name}'s changelog for OAuth changes", f"{name} changelog OAuth or authentication changes", 2, True),
+            PlanItem("q-forums", "Reading Reddit, Stack Overflow and GitHub threads", f"{name} OAuth setup error fix", 4, False,
+                     ["reddit.com", "stackoverflow.com", "github.com"]),
+            PlanItem("q-videos", "Looking for walkthrough videos and blog posts", f"{name} OAuth integration tutorial walkthrough", 3, False,
+                     ["youtube.com", "dev.to", "medium.com", "hashnode.dev"]),
+        ]
     return focus + [
         PlanItem("q-setup", f"Reading {name}'s OAuth setup docs", f"{name} OAuth: create an app, get client ID and secret, set redirect URL", 4, True),
         PlanItem("q-scopes", f"Reading {name}'s scopes and permissions reference", f"{name} OAuth scopes and permissions reference", 3, True),
@@ -332,7 +353,7 @@ def start_prefetch(product: Product) -> None:
 
     async def job() -> list[Doc]:
         set_emitter(None)  # runs past the check's stream: report nothing
-        return await find_and_read(product, official_domains(product), research_plan(product.name))
+        return await find_and_read(product, official_domains(product), research_plan(product.name, party=product.party))
 
     task = asyncio.create_task(job())
     task.add_done_callback(_forget)
@@ -366,10 +387,10 @@ async def gather_docs(product: Product, official: list[str], notes: str = "") ->
         except Exception:  # noqa: BLE001 - fall back to a fresh run, which reports its own errors
             docs = None
     if docs is None:
-        return cap_text(await find_and_read(product, official, research_plan(product.name, notes)))
+        return cap_text(await find_and_read(product, official, research_plan(product.name, notes, product.party)))
     if notes:
         # The prefetch ran the fixed plan; add the developer's own question on top.
-        focus = [p for p in research_plan(product.name, notes) if p.id == "q-focus"]
+        focus = [p for p in research_plan(product.name, notes, product.party) if p.id == "q-focus"]
         docs += await find_and_read(product, official, focus, with_map=False, skip={norm_url(d.url) for d in docs})
     return cap_text(docs)
 
@@ -381,7 +402,8 @@ async def research(product: Product, refresh: bool = False, notes: str = "") -> 
     # A saved guide was not written for this developer's question, so a note always means fresh research.
     if not refresh and not notes:
         cached = await db.latest_guide(product, s.cache_days)
-        if cached:
+        # A guide written before the product was classified (or as another kind) is researched again.
+        if cached and cached.guide.product.party == product.party:
             day = cached.created_at.date().isoformat() if cached.created_at else ""
             progress("cache", f"Loaded the saved {product.name} guide from {day}", "done")
             return cached
@@ -416,8 +438,14 @@ async def research(product: Product, refresh: bool = False, notes: str = "") -> 
 
     progress("write", "Writing the guide from the sources", "running")
     deps = ResearchDeps(product=product, official=official, docs=docs, searches_left=s.max_followup_searches)
+    what = parties.WHAT[product.party]
     prompt = (
-        f"Provider (confirmed by the developer):\n{product.model_dump_json(indent=2)}\n\n"
+        (
+            f"Provider (confirmed by the developer):\n{product.model_dump_json(indent=2)}\n\n"
+            if product.party == "provider"
+            else f"Product (confirmed by the developer): {product.name} is NOT A PROVIDER but {what}. "
+            f"Follow the NOT A PROVIDER rule.\n{product.model_dump_json(indent=2)}\n\n"
+        )
         + (f"The developer's particular issues or use cases (address them directly in the guide, citing sources):\n{notes}\n\n" if notes else "")
         + f"Today is {deps.today}. Write the guide from these source documents.\n\n"
         f"SOURCE DOCUMENTS\n{format_docs(docs)}"
@@ -438,6 +466,7 @@ async def research(product: Product, refresh: bool = False, notes: str = "") -> 
         raise
     progress("write", "Writing the guide from the sources", "done")
     guide = run.output
+    guide.product.party = product.party  # the confirmed kind, not the model's copy
     t = lap("write", t)
 
     # Plain checks, no model: quotes really on their pages, scope names in the docs, endpoints that answer.

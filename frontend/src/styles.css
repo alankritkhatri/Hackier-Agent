@@ -8563,3 +8563,33 @@ main {
 .summary__scope {
   margin-top: var(--s4);
 }
+
+/* Confirm screen: the product is a broker, unified API, sign-in or workflow platform, not a provider. */
+.party-note {
+  display: flex;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent);
+  border-radius: var(--r);
+  background: var(--amber-soft);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.party-note > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--amber);
+}
+.party-note__title {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: var(--text);
+}
+.party-note__what {
+  margin: 0;
+}
+.party-note__what + .party-note__what {
+  margin-top: var(--s1);
+}
