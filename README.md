@@ -5,7 +5,7 @@
 - **Ready-made guides:** https://hackier.alankrit.dev/guides
 - **Time per new guide:** about 3–5 minutes. Rate limits on Kimi, Exa and Firecrawl add to it; higher plans would cut that down.
 - If by any chance live guide generation or anything fails then press try again it will continue from there
-  
+
 Hackier researches how to register an OAuth app with a third-party provider (Notion, Box, Mercury…) and get it approved, then turns what it finds into a step-by-step guide. Every step cites the page it came from, and code checks the citations before you see them.
 
 A guide has:
@@ -21,14 +21,13 @@ A guide has:
 
 - I gave both options to set up the OAuth app end to end: manually, and also via two agent prompts, one for code setup and another for platform setup via a Claude Cowork/ChatGPT work session.
 - Used Exa for search, Firecrawl for scraping and Kimi K3 for reasoning and summarisation.
-- Created a screen recording GIF of the platform for the Notion guide, as an exact setup reference. Doing this for all apps would be hard due to credentials, but possible.
-- I decided to ask the user if there is something particular they are looking for or somewhere where they are stuck before starting a new research guide 
+- Created a screen recording GIF of the platform for the Notion & Github guide, as an exact setup reference. Doing this for all apps that too realtime would be hard, but possible.
+- I decided to ask the user if there is something particular they are looking for or somewhere where they are stuck before starting a new research guide
 - I set up an OAuth app for GitHub and Notion myself before starting the project, to understand the pain points, use cases and problem statements.
 - Built a chatbot as well, to help if anyone is stuck at some step or has particular questions about the whole guide.
 - Researched support emails and key support people, with their LinkedIn profiles and emails, and a draft email for faster access to support.
 - Setup steps in agent research pipeline to check if some key deatils have updated recently which arent documented widely
 - Generated setup flow diagram for better readability and top down view of the process
- 
 
 ## Limitations
 

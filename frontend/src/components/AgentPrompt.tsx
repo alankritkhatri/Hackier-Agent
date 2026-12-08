@@ -310,6 +310,10 @@ const RECORDINGS: Record<string, { src: string; caption: string }> = {
     src: "/walkthroughs/notion.gif",
     caption: "Notion · Developer connections",
   },
+  "github.com": {
+    src: "/walkthroughs/github.gif",
+    caption: "GitHub · Developer settings › OAuth Apps",
+  },
 };
 RECORDINGS["notion.so"] = RECORDINGS["notion.com"];
 
