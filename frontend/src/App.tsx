@@ -564,7 +564,6 @@ export default function App() {
         />
         {view === "guides" && (
           <GuidesView
-            onPick={pickProvider}
             onHome={() => goHome()}
             onOpenSaved={openSaved}
           />

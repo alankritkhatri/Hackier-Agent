@@ -8434,3 +8434,132 @@ main {
     overflow: visible;
   }
 }
+
+/* ------------------------------------------------------------ scope note: what Hackier covers */
+.scope {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+  padding: var(--s3);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  background: var(--surface-2);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.scope__text {
+  margin: 0;
+  flex: 1;
+}
+.scope__text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.scope__btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: -3px -3px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-3);
+  vertical-align: middle;
+  cursor: help;
+  transition:
+    color var(--t),
+    background var(--t);
+}
+.scope__btn:hover,
+.scope__btn:focus-visible,
+.scope__btn[aria-expanded="true"] {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+/* In <body>, fixed: placed by ScopeInfo so it stays inside the window. */
+.scope__pop {
+  position: fixed;
+  z-index: 1000;
+  width: min(600px, calc(100vw - 32px));
+  overflow-y: auto;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-2);
+  animation: scope-in 140ms var(--ease);
+}
+@keyframes scope-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.scope__pop-title {
+  margin: 0;
+  padding: var(--s3) var(--s4) var(--s2);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.scope__table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.scope__table th,
+.scope__table td {
+  padding: 6px var(--s3);
+  vertical-align: top;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.scope__table th:first-child,
+.scope__table td:first-child {
+  padding-left: var(--s4);
+}
+.scope__table thead th {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+.scope__table tbody th {
+  width: 42%;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+}
+.scope__table tr.is-covered > * {
+  background: var(--accent-soft);
+}
+.scope__does {
+  display: block;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.scope__fit {
+  font-weight: 600;
+}
+.scope__fit--yes {
+  color: var(--accent-text);
+}
+.scope__fit--part {
+  color: var(--amber);
+}
+.scope__fit--no {
+  color: var(--text-3);
+}
+.summary__scope {
+  margin-top: var(--s4);
+}

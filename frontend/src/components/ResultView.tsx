@@ -5,6 +5,7 @@ import type { EndpointCheck, GlossaryItem, Guide } from "../lib/types";
 import { hostOf, safeUrl, shortUrl } from "../lib/url";
 import { AgentPromptBox, LocalhostNote, Recording } from "./AgentPrompt";
 import { CodeTabs } from "./CodeTabs";
+import { ScopeNote } from "./ScopeNote";
 import { SetupDiagram } from "./SetupDiagram";
 import { askChat, GuideChat } from "./GuideChat";
 import { ExtLink, Logo, useCopy, useToast } from "./common";
@@ -127,6 +128,7 @@ export function ResultView({
             <BlockersNote g={g} />
             <StuckNote g={g} />
             <SupportContacts g={g} />
+            <ScopeNote />
             <div
               className="rv-actions"
               role="group"

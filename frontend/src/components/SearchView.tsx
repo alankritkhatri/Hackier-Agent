@@ -14,6 +14,7 @@ import { faviconUrl, hostOf, rootOf } from "../lib/url";
 import { Logo } from "./common";
 import { FloatingLogos } from "./FloatingLogos";
 import * as I from "./Icons";
+import { ScopeInfo } from "./ScopeNote";
 
 export const ALL_PROVIDERS: Product[] = [
   MOCK_NOTION.product as Product,
@@ -352,7 +353,7 @@ export function SearchView({
         <p id="search-hint" className="hero__sub">
           Hackier reads the provider's docs, scopes and review rules, then hands
           you a step-by-step guide. It covers the provider side, not your OAuth
-          code.
+          code. <ScopeInfo />
         </p>
         <div className="chips" role="group" aria-label="Examples">
           <span className="chips__label">Try</span>

@@ -17,6 +17,7 @@ import type {
 import { hostOf, isOfficial, safeUrl, shortUrl } from "../lib/url";
 import { AsciiField } from "./AsciiField";
 import { ExtLink, Logo, TileIcon } from "./common";
+import { ScopeNote } from "./ScopeNote";
 import * as I from "./Icons";
 
 export const STAGES: Record<number, string> = {
@@ -459,6 +460,7 @@ export function Confirm({
             </dd>
           </div>
         </dl>
+        <ScopeNote className="summary__scope" />
         {hasOthers && (
           <button
             className="back-link summary__other"
