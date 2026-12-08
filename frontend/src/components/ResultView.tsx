@@ -107,8 +107,30 @@ export function ResultView({
             <Logo product={p} />
             <div className="rv-co__id">
               <p className="rv-co__name">{p.name}</p>
-              {hostOf(p.website) && (
-                <p className="rv-co__host">{hostOf(p.website)}</p>
+              {(safeUrl(p.website) || safeUrl(p.developer_portal)) && (
+                <p className="rv-co__links">
+                  {safeUrl(p.website) && (
+                    <a
+                      className="rv-co__host"
+                      href={safeUrl(p.website)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {hostOf(p.website)}
+                    </a>
+                  )}
+                  {safeUrl(p.developer_portal) && (
+                    <a
+                      className="rv-co__host"
+                      href={safeUrl(p.developer_portal)!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      title={p.developer_portal}
+                    >
+                      Docs <I.Ext />
+                    </a>
+                  )}
+                </p>
               )}
             </div>
           </div>

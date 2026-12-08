@@ -4078,11 +4078,29 @@ main:has(> .rv) .rv {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.rv-co__host {
+.rv-co__links {
   margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.rv-co__host {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-family: var(--mono);
   font-size: 12px;
   color: var(--text-3);
+  text-decoration: none;
+}
+a.rv-co__host:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+.rv-co__host svg {
+  width: 11px;
+  height: 11px;
 }
 .rv-facts {
   margin: 0;
