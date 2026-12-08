@@ -352,8 +352,7 @@ export function SearchView({
 
         <p id="search-hint" className="hero__sub">
           Hackier reads the provider's docs, scopes and review rules, then hands
-          you a step-by-step guide. It covers the provider side, not your OAuth
-          code. <ScopeInfo />
+          you a step-by-step guide. It covers the provider side. <ScopeInfo />
         </p>
         <div className="chips" role="group" aria-label="Examples">
           <span className="chips__label">Try</span>
@@ -380,10 +379,7 @@ export function SearchView({
 
         {recent.length > 0 && (
           <section className="recent" aria-labelledby="recent-title">
-            <h2
-              className="sec__label"
-              id="recent-title"
-            >
+            <h2 className="sec__label" id="recent-title">
               Recently researched
             </h2>
             <div className="recent__list" role="list">
