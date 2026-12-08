@@ -23,7 +23,7 @@ class Doc:
     url: str
     text: str
     published: str = ""
-    kind: str = "COMMUNITY"  # OFFICIAL | COMMUNITY, set by the caller
+    kind: str = "COMMUNITY"  # OFFICIAL | TRUSTED | COMMUNITY, set by the caller
     tags: set[str] = field(default_factory=set)
 
 

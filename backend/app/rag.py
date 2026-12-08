@@ -147,7 +147,7 @@ class Hit:
     text: str
     url: str
     title: str
-    kind: str  # OFFICIAL | COMMUNITY
+    kind: str  # OFFICIAL | TRUSTED | COMMUNITY
     published: str
     score: float
 

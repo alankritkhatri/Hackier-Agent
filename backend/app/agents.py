@@ -15,7 +15,7 @@ from pydantic_ai import Agent, ModelRetry, PromptedOutput, RunContext
 from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.moonshotai import MoonshotAIProvider
 
-from . import exa, firecrawl
+from . import exa, firecrawl, trusted
 from .config import get_settings
 from .exa import Doc
 from .progress import progress
@@ -109,7 +109,9 @@ class ResearchDeps:
     followups: int = 0
 
     def kind_of(self, url: str) -> str:
-        return "OFFICIAL" if base_domain(url) in self.official else "COMMUNITY"
+        if base_domain(url) in self.official:
+            return "OFFICIAL"
+        return "TRUSTED" if trusted.is_trusted(url) else "COMMUNITY"
 
 
 RESEARCH_INSTRUCTIONS = """\
@@ -120,7 +122,14 @@ scopes reference or no review process). Do not search for things the documents a
 
 Use ONLY the documents (including follow-up results). Prefer those marked OFFICIAL (developer docs, app
 review or marketplace pages, changelogs). Use COMMUNITY ones only to add gotchas or fill gaps, and never
-let them override an official page. Never invent URLs, timelines or requirements. If something is not in
+let them override an official page. TRUSTED documents are Composio's OAuth guides for this
+provider: a REFERENCE, not a text to reuse. Use them to check that the guide covers everything (steps,
+fields, scopes, review requirements) and to know what to look for in the OFFICIAL docs. Write every step in
+your own words from the OFFICIAL docs; never copy or closely paraphrase a TRUSTED guide's wording or step
+order. Cite a TRUSTED page as a step's "source" only when no OFFICIAL document covers that step. They are
+written for connecting to Composio: never bring Composio's callback URL (backend.composio.dev), "Auth
+Config" or Composio dashboard steps into the guide (unless the provider is Composio). When TRUSTED and
+OFFICIAL disagree, OFFICIAL wins. Never invent URLs, timelines or requirements. If something is not in
 the documents, say so and use "contact provider".
 
 Rules:
@@ -160,7 +169,7 @@ Rules:
   that need a decision or a specific value (e.g. redirect URIs, app type, install scope), as the documents
   name them. Skip self-explanatory ones like name, logo or description. Use "unknown" for required/changeable_later when the documents do not say.
 - "difficulty" is 0 (trivial) to 4 (very hard, e.g. a security assessment).
-- "confidence": "verified" = stated on an OFFICIAL document, "sourced" = only in a COMMUNITY document,
+- "confidence": "verified" = stated on an OFFICIAL document, "sourced" = only in a TRUSTED or COMMUNITY document,
   "uncertain" = inferred or not clearly stated.
 - Steps are ordered, 4-8 of them; merge small steps that happen on the same page. Each step's "source" is the exact URL of the document that supports it,
   and "evidence" is one sentence copied word for word from that document. Code checks every quote against

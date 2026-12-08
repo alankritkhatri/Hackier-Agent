@@ -77,7 +77,7 @@ class GuideSourceRow(Base):
     __tablename__ = "guide_sources"
     guide_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("guides.id", ondelete="CASCADE"), primary_key=True)
     source_id: Mapped[int] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"), primary_key=True, index=True)
-    kind: Mapped[str] = mapped_column(String(10))  # OFFICIAL | COMMUNITY
+    kind: Mapped[str] = mapped_column(String(10))  # OFFICIAL | TRUSTED | COMMUNITY
     cited: Mapped[bool] = mapped_column(Boolean, default=False)
 
 

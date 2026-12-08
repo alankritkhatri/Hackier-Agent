@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 from pydantic_ai.usage import UsageLimits
 
-from . import db, draft, exa, firecrawl, rag, support, verify
+from . import db, draft, exa, firecrawl, rag, support, trusted, verify
 from .agents import (
     ResearchDeps,
     check_settings,
@@ -204,6 +204,11 @@ async def map_official(product: Product, official: list[str]) -> list[Doc]:
     return docs
 
 
+def rank(d: Doc) -> int:
+    """Official pages first, then trusted guides, then community pages."""
+    return {"OFFICIAL": 0, "TRUSTED": 1}.get(d.kind, 2)
+
+
 # Exa text at least this long is used as is; shorter (or none) means Firecrawl reads the page.
 EXA_TEXT_MIN = 1500
 
@@ -240,14 +245,29 @@ async def find_and_read(product: Product, official: list[str], plan: list[PlanIt
     async def no_map() -> list[Doc]:
         return []
 
-    mapped, *found = await asyncio.gather(map_official(product, official) if with_map else no_map(), *(run(p) for p in plan))
+    async def trusted_guide() -> list[Doc]:
+        """Composio's setup guide for this product, if it has one (a TRUSTED source)."""
+        if not with_map or any(base_domain(trusted.INDEX_URL) == d for d in official):
+            return []  # researching Composio itself: its pages are OFFICIAL already
+        label = "Checking Composio's OAuth guides"
+        progress("q-trusted", label, "running")
+        doc = await trusted.guide_for(product.name)
+        progress("q-trusted", label, "done", f"Found · {doc.url.removeprefix('https://')}" if doc else "none for this product")
+        return [doc] if doc else []
+
+    mapped, guide, *found = await asyncio.gather(
+        map_official(product, official) if with_map else no_map(), trusted_guide(), *(run(p) for p in plan)
+    )
     # Pages from the site's own list go first: they are official and picked for exactly these topics.
-    found = [mapped, *found]
+    found = [mapped, guide, *found]
+    for d in (d for group in found for d in group):
+        if d.kind == "COMMUNITY" and trusted.is_trusted(d.url):
+            d.kind = "TRUSTED"
 
     # Dedupe before reading, so no page is fetched twice. Official first. A page found both by the
     # listing (no text) and by Exa (with text) keeps Exa's text.
     seen: dict[str, Doc] = {}
-    for d in sorted((d for group in found for d in group), key=lambda d: d.kind != "OFFICIAL"):
+    for d in sorted((d for group in found for d in group), key=rank):
         key = norm_url(d.url)
         if skip and key in skip:
             continue
@@ -275,7 +295,7 @@ def cap_text(docs: list[Doc]) -> list[Doc]:
     """Cap the total text given to the agent. Official pages come first, so they win."""
     budget = get_settings().total_chars
     out: list[Doc] = []
-    for d in sorted(docs, key=lambda d: d.kind != "OFFICIAL"):
+    for d in sorted(docs, key=rank):
         if budget <= 0:
             break
         d.text = d.text[:budget]

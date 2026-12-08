@@ -23,7 +23,7 @@ from pydantic_ai.messages import AgentStreamEvent, FunctionToolCallEvent, PartDe
 from pydantic_ai.models.openai import OpenAIChatModelSettings
 from pydantic_ai.usage import UsageLimits
 
-from . import db, embed, exa, firecrawl, rag, support
+from . import db, embed, exa, firecrawl, rag, support, trusted
 from .schemas import Product
 from .agents import model
 from .progress import emit, progress
@@ -202,7 +202,7 @@ async def web_search(ctx: RunContext[ChatDeps], query: str, official_only: bool 
             continue
         vecs = await embed.passages(parts)
         best = sorted(zip(parts, vecs, strict=True), key=lambda pv: -sum(a * b for a, b in zip(qv, pv[1], strict=True)))[:2]
-        kind = "OFFICIAL" if base_domain(p.url) in d.official else "COMMUNITY"
+        kind = "OFFICIAL" if base_domain(p.url) in d.official else "TRUSTED" if trusted.is_trusted(p.url) else "COMMUNITY"
         d.used.setdefault(p.url, p.title or host_of(p.url))
         out.append(_excerpt(i, p.title, p.url, kind, p.published, "\n…\n".join(t for t, _ in best)))
     return "\n\n".join(out) or "No readable pages."

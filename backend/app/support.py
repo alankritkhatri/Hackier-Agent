@@ -345,7 +345,9 @@ async def guess_person_emails(people: list[SupportPerson], product: Product, dom
     pattern, source = (votes.most_common(1)[0][0], "") if votes else (None, "")
     if not pattern:
         web = await _pattern_from_web(product, domain)
-        pattern, source = web if web else (DEFAULT_PATTERN, "")
+        # Format sites often claim first-name-only addresses; work addresses are generally first and
+        # last name, so such a claim is not trusted. (The company's own published addresses still are.)
+        pattern, source = web if web and web[0] in NEEDS_LAST and web[0] != "last" else (DEFAULT_PATTERN, "")
     for p in todo:
         first, last = _first_last(p.name)  # type: ignore[misc]
         key = pattern if (last or pattern not in NEEDS_LAST) else "first"
