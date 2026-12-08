@@ -296,6 +296,14 @@ export function normalize(g: RawGuide | null | undefined, fallbackProduct: Parti
 
 export const WHO_LABEL: Record<Who, string> = { agent: "Agent", human: "Human", both: "Both" };
 
+const known = (v: unknown) => {
+  const t = str(v, "").trim();
+  return t && !/^contact provider$/i.test(t) ? t : "";
+};
+
+/** How long review takes: the marketplace's review time, else the approval wait; "" when neither is known. */
+export const reviewTime = (g: Guide) => known(g.marketplace.review_time) || known(g.summary.approval_wait);
+
 export const reviewRequired = (v: unknown) => (v === true || v === "true" ? "Yes" : v === false || v === "false" ? "No" : str(v));
 
 export function toMarkdown(g: Guide, isSample: boolean): string {

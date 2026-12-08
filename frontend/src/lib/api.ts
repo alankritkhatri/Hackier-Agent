@@ -286,12 +286,23 @@ export async function suggest(
   }
 }
 
+/** How many saved guides the /guides page lists. */
+export const SAVED_LIMIT = 50;
+
+const guideLists = new Map<number, GuideListItem[]>();
+
+/** The last list fetched for this limit, so a page can show it at once while it fetches again. */
+export const cachedGuides = (limit = 8): GuideListItem[] | undefined => guideLists.get(limit);
+
 export async function listGuides(limit = 8): Promise<GuideListItem[]> {
   try {
     const r = await fetch(`${API}/api/guides?limit=${limit}`);
-    return r.ok ? await r.json() : [];
+    if (!r.ok) return guideLists.get(limit) ?? [];
+    const items: GuideListItem[] = await r.json();
+    guideLists.set(limit, items);
+    return items;
   } catch {
-    return [];
+    return guideLists.get(limit) ?? [];
   }
 }
 

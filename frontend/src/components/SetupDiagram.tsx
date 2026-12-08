@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
 import type { FlowKind, FlowRole, Guide, SetupFlow } from "../lib/types";
 import { Logo } from "./common";
+import { reviewTime } from "../lib/guide";
+import * as I from "./Icons";
 
 const KIND_LABEL: Record<FlowKind, string> = {
   standard: "OAuth app",
@@ -262,6 +264,7 @@ function useFit(W: number, H: number, g: Guide) {
 /** The setup journey for this provider: where the developer goes, what moves between places, and which steps do it. */
 export function SetupDiagram({ g }: { g: Guide }) {
   const f = g.setup_flow;
+  const review = reviewTime(g);
   const nodes = place(f);
   const edges = route(nodes, f);
   const box = providerBox(nodes, g);
@@ -327,6 +330,11 @@ export function SetupDiagram({ g }: { g: Guide }) {
                     <StepLinks steps={l.steps} />
                   </span>
                 ))}
+                {n.a.role === "review" && review && (
+                  <span className="sd-node__time" title={review}>
+                    <I.Clock /> {review}
+                  </span>
+                )}
                 <StepLinks steps={n.a.steps} />
               </div>
             ))}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import "../lib/walkthroughs.js";
-import { downloadMarkdown, localhostText, reviewRequired, str } from "../lib/guide";
+import { downloadMarkdown, localhostText, reviewRequired, reviewTime, str } from "../lib/guide";
 import type { EndpointCheck, GlossaryItem, Guide } from "../lib/types";
 import { hostOf, safeUrl, shortUrl } from "../lib/url";
 import { AgentPromptBox, LocalhostNote, Recording } from "./AgentPrompt";
@@ -150,7 +150,7 @@ export function ResultView({
             <BlockersNote g={g} />
             <StuckNote g={g} />
             <SupportContacts g={g} />
-            <ScopeNote />
+            <ScopeNote party={p.party ?? "provider"} />
             <div
               className="rv-actions"
               role="group"
@@ -594,7 +594,7 @@ function short(v: string, max = 32): string {
   return first.length > max ? `${first.slice(0, max - 1).trimEnd()}…` : first;
 }
 
-/** Shown in the sidebar without a click; the other facts sit under "More facts". */
+/** Listed first in the sidebar; the other facts follow. */
 const TOP_FACTS = [
   "Difficulty",
   "Steps",
@@ -622,17 +622,7 @@ function FactList({ g }: { g: Guide }) {
       </dd>
     </div>
   );
-  return (
-    <>
-      <dl className="rv-facts">{top.map(item)}</dl>
-      {more.length > 0 && (
-        <details className="rv-more">
-          <summary>More facts · {more.length}</summary>
-          <dl className="rv-facts">{more.map(item)}</dl>
-        </details>
-      )}
-    </>
-  );
+  return <dl className="rv-facts">{[...top, ...more].map(item)}</dl>;
 }
 
 /** The guide at a glance as label/value facts: [label, short value, full text]. Empty values are left out. */
@@ -645,11 +635,7 @@ function facts(g: Guide): [string, string, string][] {
     ["Steps", String(g.steps.length), ""],
     ["Setup time", short(s.setup_time), s.setup_time],
     ["Review required", short(review), review],
-    [
-      "Review time",
-      short(m.review_time || s.approval_wait),
-      m.review_time || s.approval_wait,
-    ],
+    ["Review time", short(reviewTime(g)), reviewTime(g)],
     ["Marketplace", m.exists ? short(m.name || "Yes") : "None", m.name],
     [
       "Works before approval",

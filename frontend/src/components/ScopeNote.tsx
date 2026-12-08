@@ -166,9 +166,25 @@ export function ScopeInfo() {
   );
 }
 
-/** The scope line with its info button: on the confirm screen and in the guide's sidebar. */
-export function ScopeNote({ className = "" }: { className?: string }) {
+export const PARTY_LABEL: Record<Party, string> = {
+  provider: "Provider",
+  broker: "Auth broker",
+  unified_api: "Unified API",
+  identity: "Identity / sign-in",
+  workflow: "Workflow platform",
+};
+
+/** The scope line with its info button: on the confirm screen and in the guide's sidebar.
+ *  With `party`, a chip above it says what this product is. */
+export function ScopeNote({ className = "", party }: { className?: string; party?: Party }) {
   return (
+    <>
+    {party && (
+      <p className="scope__party">
+        <span className="scope__party-label">Party</span>
+        <span className={`scope__chip scope__chip--${party}`}>{PARTY_LABEL[party]}</span>
+      </p>
+    )}
     <div className={`scope ${className}`}>
       <p className="scope__text">
         Hackier writes guides for <strong>providers</strong>: the service that holds the data, where you
@@ -176,5 +192,6 @@ export function ScopeNote({ className = "" }: { className?: string }) {
       </p>
       <ScopeInfo />
     </div>
+    </>
   );
 }

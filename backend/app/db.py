@@ -10,11 +10,12 @@ guide_sources  which pages each guide was written from, and whether the guide ci
 
 import logging
 import re
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, select, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func, select, text
 from sqlalchemy.dialects.postgresql import JSONB, insert
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -219,10 +220,25 @@ async def get_guide(guide_id: uuid.UUID) -> SavedGuide | None:
         return _saved(row, cached=True) if row else None
 
 
+# The list changes only when a guide is saved (save_guide clears it), and each database round trip is
+# ~0.5s, so it is kept in memory. The time limit covers guides saved by another server process.
+_RECENT_TTL = 60.0
+_recent: dict[int, tuple[float, list[GuideListItem]]] = {}
+
+
 async def recent_guides(limit: int = 8) -> list[GuideListItem]:
     """Latest guide per provider, newest first."""
     if not Session:
         return []
+    hit = _recent.get(limit)
+    if hit and time.monotonic() - hit[0] < _RECENT_TTL:
+        return hit[1]
+    items = await _query_recent(limit)
+    _recent[limit] = (time.monotonic(), items)
+    return items
+
+
+async def _query_recent(limit: int) -> list[GuideListItem]:
     async with Session() as s:
         latest = (
             select(GuideRow.id)
@@ -230,17 +246,22 @@ async def recent_guides(limit: int = 8) -> list[GuideListItem]:
             .order_by(GuideRow.provider_id, GuideRow.created_at.desc())
             .subquery()
         )
-        rows = (await s.scalars(select(GuideRow).where(GuideRow.id.in_(select(latest.c.id))).order_by(GuideRow.created_at.desc()).limit(limit))).all()
+        # Only the fields the list shows: the whole guide JSON is large and would be sent from the database for every row.
+        g = GuideRow.guide
+        count = lambda key: func.coalesce(func.jsonb_array_length(g[key]), 0)  # noqa: E731
+        rows = (
+            await s.execute(
+                select(GuideRow.id, GuideRow.created_at, GuideRow.difficulty, g["product"], count("steps"), count("sources"))
+                .where(GuideRow.id.in_(select(latest.c.id)))
+                .order_by(GuideRow.created_at.desc())
+                .limit(limit)
+            )
+        ).all()
         return [
             GuideListItem(
-                id=r.id,
-                created_at=r.created_at,
-                product=Product.model_validate(r.guide["product"]),
-                difficulty=r.difficulty,
-                steps=len(r.guide.get("steps", [])),
-                sources=len(r.guide.get("sources", [])),
+                id=gid, created_at=created, product=Product.model_validate(product), difficulty=diff, steps=steps, sources=sources
             )
-            for r in rows
+            for gid, created, diff, product, steps, sources in rows
         ]
 
 
@@ -290,5 +311,6 @@ async def save_guide(
                 .returning(SourceRow.id)
             )
             s.add(GuideSourceRow(guide_id=row.id, source_id=source_id, kind=d.kind, cited=key in cited))
+    _recent.clear()  # after the commit, so the next list includes this guide
     return _saved(row)
 

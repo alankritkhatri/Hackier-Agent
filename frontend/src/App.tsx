@@ -100,6 +100,8 @@ export default function App() {
 
   const refreshRecent = useCallback(() => {
     api.listGuides().then(setRecent);
+    // Fetched ahead, so the /guides page has its list the moment it opens.
+    void api.listGuides(api.SAVED_LIMIT);
   }, []);
 
   // ------------------------------------------------------------ navigation

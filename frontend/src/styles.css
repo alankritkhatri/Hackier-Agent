@@ -8356,6 +8356,21 @@ main {
   justify-content: center;
   gap: 3px;
 }
+/* How long review takes, under the review place in the diagram. */
+.sd-node__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 180px;
+  font-size: 11px;
+  color: var(--text-2);
+  text-align: center;
+}
+.sd-node__time svg {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
 .sd-node__note {
   display: inline-flex;
   align-items: center;
@@ -8454,6 +8469,32 @@ main {
 }
 
 /* ------------------------------------------------------------ scope note: what Hackier covers */
+/* What the product is in an OAuth connection, above the scope note in the guide's sidebar. */
+.scope__party {
+  margin: 0 0 var(--s2);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-size: 12px;
+}
+.scope__party-label {
+  color: var(--text-3);
+}
+.scope__chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 600;
+}
+.scope__chip--provider {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--accent-text);
+}
 .scope {
   display: flex;
   align-items: flex-start;

@@ -14,12 +14,14 @@ const LEVELS = ["Trivial", "Easy", "Moderate", "Hard", "Very hard"];
 
 // /guides: every guide anyone has created (latest per provider).
 export function GuidesView({ onHome, onOpenSaved }: Props) {
-  const [saved, setSaved] = useState<GuideListItem[]>([]);
+  const [saved, setSaved] = useState<GuideListItem[]>(
+    () => api.cachedGuides(api.SAVED_LIMIT) ?? [],
+  );
 
   // Fetched on every visit, so a guide created a moment ago is listed.
   useEffect(() => {
     let alive = true;
-    api.listGuides(50).then((items) => alive && setSaved(items));
+    api.listGuides(api.SAVED_LIMIT).then((items) => alive && setSaved(items));
     return () => {
       alive = false;
     };
