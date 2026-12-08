@@ -44,6 +44,7 @@ async def lifespan(_: FastAPI):
     ok = await db.init()
     log.info("Postgres: %s", "connected" if ok else "unavailable (guides will not be saved)")
     if ok:
+        db.warm_recent()
         log.info("pgvector search for the guide chat: %s", "on" if await rag.ensure_schema() else "off")
         await rag.purge_old()
     log.info(

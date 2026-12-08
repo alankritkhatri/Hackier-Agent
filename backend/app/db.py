@@ -8,6 +8,7 @@ sources        every page Firecrawl read, deduplicated by normalized URL, with i
 guide_sources  which pages each guide was written from, and whether the guide cites them
 """
 
+import asyncio
 import logging
 import re
 import time
@@ -220,10 +221,41 @@ async def get_guide(guide_id: uuid.UUID) -> SavedGuide | None:
         return _saved(row, cached=True) if row else None
 
 
-# The list changes only when a guide is saved (save_guide clears it), and each database round trip is
-# ~0.5s, so it is kept in memory. The time limit covers guides saved by another server process.
+# Each database round trip is ~0.5s, so the list is kept in memory and never waited on after the first
+# load: an old copy is returned at once while a fresh one is fetched in the background. save_guide reloads
+# it, and the time limit picks up guides saved by another server process.
 _RECENT_TTL = 60.0
 _recent: dict[int, tuple[float, list[GuideListItem]]] = {}
+_refreshing: dict[int, asyncio.Task] = {}
+_LIMITS = (8, 50)  # what the home page and /guides ask for, loaded at startup
+
+
+async def _reload_recent(limit: int) -> list[GuideListItem]:
+    items = await _query_recent(limit)
+    _recent[limit] = (time.monotonic(), items)
+    return items
+
+
+def _refresh_soon(limit: int) -> None:
+    if limit in _refreshing:
+        return
+
+    async def run() -> None:
+        try:
+            await _reload_recent(limit)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Could not refresh the guide list: %s", e)
+        finally:
+            _refreshing.pop(limit, None)
+
+    _refreshing[limit] = asyncio.create_task(run())
+
+
+def warm_recent() -> None:
+    """Load the guide lists in the background, so the first visitor does not wait for them."""
+    if Session:
+        for limit in _LIMITS:
+            _refresh_soon(limit)
 
 
 async def recent_guides(limit: int = 8) -> list[GuideListItem]:
@@ -231,11 +263,15 @@ async def recent_guides(limit: int = 8) -> list[GuideListItem]:
     if not Session:
         return []
     hit = _recent.get(limit)
-    if hit and time.monotonic() - hit[0] < _RECENT_TTL:
+    if hit:
+        if time.monotonic() - hit[0] >= _RECENT_TTL:
+            _refresh_soon(limit)
         return hit[1]
-    items = await _query_recent(limit)
-    _recent[limit] = (time.monotonic(), items)
-    return items
+    if limit in _refreshing:  # the startup load is under way: wait for it rather than query twice
+        await asyncio.shield(_refreshing[limit])
+        if limit in _recent:
+            return _recent[limit][1]
+    return await _reload_recent(limit)
 
 
 async def _query_recent(limit: int) -> list[GuideListItem]:
@@ -311,6 +347,12 @@ async def save_guide(
                 .returning(SourceRow.id)
             )
             s.add(GuideSourceRow(guide_id=row.id, source_id=source_id, kind=d.kind, cited=key in cited))
-    _recent.clear()  # after the commit, so the next list includes this guide
+    # After the commit, so the lists include this guide before anyone asks for them again.
+    for limit in list(_recent):
+        try:
+            await _reload_recent(limit)
+        except Exception as e:  # noqa: BLE001
+            log.warning("Could not refresh the guide list: %s", e)
+            _recent.pop(limit, None)
     return _saved(row)
 

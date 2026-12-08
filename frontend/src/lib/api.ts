@@ -289,20 +289,33 @@ export async function suggest(
 /** How many saved guides the /guides page lists. */
 export const SAVED_LIMIT = 50;
 
-const guideLists = new Map<number, GuideListItem[]>();
+// Kept in localStorage, so a page shows the last list at once, even after a reload, while it fetches again.
+const listKey = (limit: number) => `hackier:guides:${limit}`;
 
-/** The last list fetched for this limit, so a page can show it at once while it fetches again. */
-export const cachedGuides = (limit = 8): GuideListItem[] | undefined => guideLists.get(limit);
+/** The last list fetched for this limit, or undefined if this browser has none. */
+export function cachedGuides(limit = 8): GuideListItem[] | undefined {
+  try {
+    const raw = localStorage.getItem(listKey(limit));
+    const items = raw ? JSON.parse(raw) : undefined;
+    return Array.isArray(items) ? items : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 export async function listGuides(limit = 8): Promise<GuideListItem[]> {
   try {
     const r = await fetch(`${API}/api/guides?limit=${limit}`);
-    if (!r.ok) return guideLists.get(limit) ?? [];
+    if (!r.ok) return cachedGuides(limit) ?? [];
     const items: GuideListItem[] = await r.json();
-    guideLists.set(limit, items);
+    try {
+      localStorage.setItem(listKey(limit), JSON.stringify(items));
+    } catch {
+      /* storage full or blocked: the list still shows */
+    }
     return items;
   } catch {
-    return guideLists.get(limit) ?? [];
+    return cachedGuides(limit) ?? [];
   }
 }
 

@@ -88,7 +88,7 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<Product[]>([]);
   const [result, setResult] = useState<Result | null>(null);
-  const [recent, setRecent] = useState<GuideListItem[]>([]);
+  const [recent, setRecent] = useState<GuideListItem[]>(() => api.cachedGuides() ?? []);
   const [placeholder, setPlaceholder] = useState(
     "Enter a product name or website, e.g. Slack or slack.com",
   );
