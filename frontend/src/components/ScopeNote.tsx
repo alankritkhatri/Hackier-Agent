@@ -8,22 +8,97 @@ import * as I from "./Icons";
 
 type Fit = "yes" | "part" | "no";
 
-const PARTIES: { type: string; does: string; examples: string; fit: Fit; note: string }[] = [
-  { type: "Provider", does: "Holds the data, shows consent; you register your OAuth app here", examples: "GitHub, Notion, Google, Slack", fit: "yes", note: "What every guide covers" },
-  { type: "Your app (OAuth client)", does: "Asks for access; owns client ID and secret", examples: "The app you're registering", fit: "yes", note: "You, the reader" },
-  { type: "End user", does: "Clicks Allow and grants access", examples: "Your users", fit: "part", note: "In the setup flow" },
-  { type: "Tenant admin", does: "Approves or installs the app for a whole company", examples: "Workspace, Entra, Slack owner", fit: "part", note: "Feeds difficulty" },
-  { type: "Auth broker", does: "Holds credentials and tokens, runs the flow", examples: "Composio, Nango, Pipedream, Paragon", fit: "no", note: "Not a provider" },
-  { type: "Unified API", does: "One API per category, common data format", examples: "Merge, Unified.to, Apideck, Finch", fit: "no", note: "Not a provider" },
-  { type: "Identity / sign-in", does: "Logs users in to your app", examples: "Auth0, Clerk, WorkOS, Supabase Auth", fit: "no", note: "Not covered" },
-  { type: "Workflow platform", does: "Connects apps without code", examples: "Zapier, Make, n8n, Workato", fit: "no", note: "Not covered" },
-  { type: "Marketplace", does: "Lists approved apps; often where review happens", examples: "Slack Marketplace, AppExchange", fit: "part", note: "Marketplace section" },
-  { type: "Security assessor", does: "Audits your app before sensitive access", examples: "CASA, Salesforce review", fit: "part", note: "Feeds difficulty" },
-  { type: "AI agent / MCP client", does: "Uses the connection on a user's behalf", examples: "Claude, ChatGPT, Cursor", fit: "no", note: "Not covered" },
+const PARTIES: {
+  type: string;
+  does: string;
+  examples: string;
+  fit: Fit;
+  note: string;
+}[] = [
+  {
+    type: "Provider",
+    does: "Holds the data, shows consent; you register your OAuth app here",
+    examples: "GitHub, Notion, Google, Slack",
+    fit: "yes",
+    note: "What every guide covers",
+  },
+  {
+    type: "Your app (OAuth client)",
+    does: "Asks for access; owns client ID and secret",
+    examples: "The app you're registering",
+    fit: "yes",
+    note: "You, the reader",
+  },
+  {
+    type: "End user",
+    does: "Clicks Allow and grants access",
+    examples: "Your users",
+    fit: "part",
+    note: "In the setup flow",
+  },
+  {
+    type: "Tenant admin",
+    does: "Approves or installs the app for a whole company",
+    examples: "Workspace, Entra, Slack owner",
+    fit: "part",
+    note: "Feeds difficulty",
+  },
+  {
+    type: "Auth broker",
+    does: "Holds credentials and tokens, runs the flow",
+    examples: "Composio, Nango, Pipedream, Paragon",
+    fit: "no",
+    note: "Not a provider",
+  },
+  {
+    type: "Unified API",
+    does: "One API per category, common data format",
+    examples: "Merge, Unified.to, Apideck, Finch",
+    fit: "no",
+    note: "Not a provider",
+  },
+  {
+    type: "Identity / sign-in",
+    does: "Logs users in to your app",
+    examples: "Auth0, Clerk, WorkOS, Supabase Auth",
+    fit: "no",
+    note: "Not covered",
+  },
+  {
+    type: "Workflow platform",
+    does: "Connects apps without code",
+    examples: "Zapier, Make, n8n, Workato",
+    fit: "no",
+    note: "Not covered",
+  },
+  {
+    type: "Marketplace",
+    does: "Lists approved apps; often where review happens",
+    examples: "Slack Marketplace, AppExchange",
+    fit: "part",
+    note: "Marketplace section",
+  },
+  {
+    type: "Security assessor",
+    does: "Audits your app before sensitive access",
+    examples: "CASA, Salesforce review",
+    fit: "part",
+    note: "Feeds difficulty",
+  },
+  {
+    type: "AI agent / MCP client",
+    does: "Uses the connection on a user's behalf",
+    examples: "Claude, ChatGPT, Cursor",
+    fit: "no",
+    note: "Not covered",
+  },
 ];
 
 /** For a product that is not a provider: what it is, shown on the confirm screen. */
-export const NOT_PROVIDER: Record<Exclude<Party, "provider">, { kind: string; what: string }> = {
+export const NOT_PROVIDER: Record<
+  Exclude<Party, "provider">,
+  { kind: string; what: string }
+> = {
   broker: {
     kind: "an integration platform (auth broker)",
     what: "It stores your OAuth apps for other providers and runs the flow for you; users don't connect their own accounts on it to your app.",
@@ -42,7 +117,11 @@ export const NOT_PROVIDER: Record<Exclude<Party, "provider">, { kind: string; wh
   },
 };
 
-const FIT_LABEL: Record<Fit, string> = { yes: "Covered", part: "Partly", no: "No" };
+const FIT_LABEL: Record<Fit, string> = {
+  yes: "Covered",
+  part: "Partly",
+  no: "No",
+};
 
 const GAP = 8; // between the button and the popover
 const EDGE = 16; // kept clear of the window edges
@@ -53,7 +132,11 @@ export function ScopeInfo() {
   const btn = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [pos, setPos] = useState<{ top: number; left: number; maxH: number } | null>(null);
+  const [pos, setPos] = useState<{
+    top: number;
+    left: number;
+    maxH: number;
+  } | null>(null);
   const closeT = useRef<number>(0);
 
   const show = () => {
@@ -76,10 +159,14 @@ export function ScopeInfo() {
       const h = pop.current!.scrollHeight;
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const left = Math.min(Math.max(EDGE, b.left + b.width / 2 - w / 2), vw - w - EDGE);
+      const left = Math.min(
+        Math.max(EDGE, b.left + b.width / 2 - w / 2),
+        vw - w - EDGE,
+      );
       const below = vh - b.bottom - GAP - EDGE;
       const above = b.top - GAP - EDGE;
-      if (h <= below || below >= above) setPos({ top: b.bottom + GAP, left, maxH: below });
+      if (h <= below || below >= above)
+        setPos({ top: b.bottom + GAP, left, maxH: below });
       else {
         const maxH = Math.min(h, above);
         setPos({ top: b.top - GAP - maxH, left, maxH });
@@ -145,14 +232,19 @@ export function ScopeInfo() {
               </thead>
               <tbody>
                 {PARTIES.map((p) => (
-                  <tr key={p.type} className={p.fit === "yes" ? "is-covered" : undefined}>
+                  <tr
+                    key={p.type}
+                    className={p.fit === "yes" ? "is-covered" : undefined}
+                  >
                     <th scope="row">
                       {p.type}
                       <span className="scope__does">{p.does}</span>
                     </th>
                     <td>{p.examples}</td>
                     <td>
-                      <span className={`scope__fit scope__fit--${p.fit}`}>{FIT_LABEL[p.fit]}</span>
+                      <span className={`scope__fit scope__fit--${p.fit}`}>
+                        {FIT_LABEL[p.fit]}
+                      </span>
                       <span className="scope__does">{p.note}</span>
                     </td>
                   </tr>
@@ -176,22 +268,30 @@ export const PARTY_LABEL: Record<Party, string> = {
 
 /** The scope line with its info button: on the confirm screen and in the guide's sidebar.
  *  With `party`, a chip above it says what this product is. */
-export function ScopeNote({ className = "", party }: { className?: string; party?: Party }) {
+export function ScopeNote({
+  className = "",
+  party,
+}: {
+  className?: string;
+  party?: Party;
+}) {
   return (
     <>
-    {party && (
-      <p className="scope__party">
-        <span className="scope__party-label">Party</span>
-        <span className={`scope__chip scope__chip--${party}`}>{PARTY_LABEL[party]}</span>
-      </p>
-    )}
-    <div className={`scope ${className}`}>
-      <p className="scope__text">
-        Hackier writes guides for <strong>providers</strong>: the service that holds the data, where you
-        register your OAuth app.
-      </p>
-      <ScopeInfo />
-    </div>
+      {party && (
+        <p className="scope__party">
+          <span className="scope__party-label">App Type</span>
+          <span className={`scope__chip scope__chip--${party}`}>
+            {PARTY_LABEL[party]}
+          </span>
+        </p>
+      )}
+      <div className={`scope ${className}`}>
+        <p className="scope__text">
+          Hackier writes guides for <strong>providers</strong>: the service that
+          holds the data, where you register your OAuth app.
+        </p>
+        <ScopeInfo />
+      </div>
     </>
   );
 }
