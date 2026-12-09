@@ -44,44 +44,28 @@ interface Edge {
   horiz: boolean;
 }
 
+// Where a place sits in the journey when step numbers don't decide: you start, the provider's side, your code, launch.
+const ROLE_RANK: Record<FlowRole, number> = { you: 0, broker: 1, console: 2, your_app: 3, other: 4, review: 5, users: 6 };
+
 /**
- * One left-to-right row, so the diagram grows wide rather than tall. Tries every order (at most 7 actors)
- * and keeps the one with the fewest arrows that skip over an actor, then the fewest pointing backwards,
- * then the closest to the order the guide gives.
+ * One left-to-right row, read in step order: "You" first (where the journey starts), then each place by
+ * the first step that reaches it (its own steps, or an arrow arriving there), so step numbers climb
+ * left to right. Ties, and places no step touches, follow the usual journey (ROLE_RANK), then the guide's order.
  */
 function place(f: SetupFlow): Node[] {
-  const n = f.actors.length;
-  const idx = new Map(f.actors.map((a, i) => [a.id, i]));
-  const links = f.links.map((l) => [idx.get(l.from)!, idx.get(l.to)!] as const).filter(([i, j]) => i !== j);
-  const pairs = [...new Set(links.map(([i, j]) => (i < j ? `${i},${j}` : `${j},${i}`)))].map((k) => k.split(",").map(Number));
-  let best = f.actors.map((_, i) => i);
-  if (n <= 7) {
-    let bestCost = Infinity;
-    const pos = new Array<number>(n);
-    const used = new Array<boolean>(n).fill(false);
-    const order: number[] = [];
-    const walk = () => {
-      if (order.length === n) {
-        order.forEach((a, p) => (pos[a] = p));
-        let cost = 0;
-        for (const [i, j] of pairs) cost += (Math.abs(pos[i] - pos[j]) - 1) * 100;
-        for (const [i, j] of links) if (pos[i] > pos[j]) cost += 10;
-        for (let i = 0; i < n; i++) cost += Math.abs(pos[i] - i);
-        if (cost < bestCost) [bestCost, best] = [cost, [...pos]];
-        return;
-      }
-      for (let a = 0; a < n; a++)
-        if (!used[a]) {
-          used[a] = true;
-          order.push(a);
-          walk();
-          order.pop();
-          used[a] = false;
-        }
-    };
-    walk();
-  }
-  return f.actors.map((a, i) => ({ a, c: best[i], r: 0, x: PAD_X + best[i] * CW + CW / 2, y: PAD_TOP + T }));
+  const first = new Map(f.actors.map((a) => [a.id, Math.min(Infinity, ...a.steps)]));
+  for (const l of f.links)
+    if (l.from !== l.to) first.set(l.to, Math.min(first.get(l.to) ?? Infinity, ...l.steps));
+  const order = f.actors
+    .map((a, i) => ({ a, i }))
+    .sort(
+      (x, y) =>
+        Number(y.a.role === "you") - Number(x.a.role === "you") ||
+        first.get(x.a.id)! - first.get(y.a.id)! ||
+        ROLE_RANK[x.a.role] - ROLE_RANK[y.a.role] ||
+        x.i - y.i,
+    );
+  return order.map(({ a }, c) => ({ a, c, r: 0, x: PAD_X + c * CW + CW / 2, y: PAD_TOP + T }));
 }
 
 function route(nodes: Node[], f: SetupFlow): Edge[] {

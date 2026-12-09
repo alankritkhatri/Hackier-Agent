@@ -196,8 +196,10 @@ export function ResultView({
         </aside>
 
         <div className="rv-main">
-          {!writing && <SetupDiagram g={g} />}
-          {!writing && <AgentPromptBox g={g} />}
+          {/* Both fill in while the guide streams. The diagram waits for the guide's own setup_flow (written before the
+              steps) rather than flashing the fallback one, unless the steps have started and no flow came. */}
+          {(!writing || !g.setup_flow.derived || n > 0) && <SetupDiagram g={g} />}
+          <AgentPromptBox g={g} writing={writing} />
 
           {/* ---------- steps ---------- */}
           {n || !writing ? null : <SkeletonSteps />}

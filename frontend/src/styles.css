@@ -6773,6 +6773,14 @@ main {
 .ap-pill--copy.is-copied {
   background: var(--green);
 }
+.ap-pill--copy:disabled {
+  opacity: 0.55;
+  cursor: progress;
+  transform: none;
+}
+.ap-pill--copy:disabled:hover {
+  background: var(--accent);
+}
 .ap-pill:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

@@ -54,7 +54,7 @@ function AgentLogos({ marks }: { marks: Mark[] }) {
 }
 
 /** Copy button with a short "Copied" state. */
-function CopyPill({ text }: { text: string }) {
+function CopyPill({ text, writing = false }: { text: string; writing?: boolean }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number>(0);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -62,6 +62,8 @@ function CopyPill({ text }: { text: string }) {
     <button
       className={`ap-pill ap-pill--copy${copied ? " is-copied" : ""}`}
       type="button"
+      disabled={writing}
+      title={writing ? "Ready once the guide is finished and checked" : undefined}
       onClick={async () => {
         await copyText(text);
         setCopied(true);
@@ -70,7 +72,9 @@ function CopyPill({ text }: { text: string }) {
       }}
     >
       {copied ? <I.Check /> : <I.Copy />}
-      <span aria-live="polite">{copied ? "Copied" : "Copy prompt"}</span>
+      <span aria-live="polite">
+        {writing ? "Writing prompt…" : copied ? "Copied" : "Copy prompt"}
+      </span>
     </button>
   );
 }
@@ -80,7 +84,8 @@ function CopyPill({ text }: { text: string }) {
  *   1. the provider's website (a browser agent such as Claude Cowork, or by hand with the manual steps below),
  *   2. the code (a coding agent), which needs the client ID and redirect URI from step 1.
  */
-export function AgentPromptBox({ g }: { g: Guide }) {
+/** `writing`: the guide is still streaming in, so the prompts fill in live but can't be copied or downloaded yet. */
+export function AgentPromptBox({ g, writing = false }: { g: Guide; writing?: boolean }) {
   const [agent, setAgent] = useState<Agent>("Claude Code");
   const [webAgent, setWebAgent] = useState<WebAgent>("Claude Cowork");
   const [stack, setStack] = useState<Stack>("Auto-detect");
@@ -142,7 +147,7 @@ export function AgentPromptBox({ g }: { g: Guide }) {
           </h3>
 
           <div className="ap__row">
-            <CopyPill text={web.text} />
+            <CopyPill text={web.text} writing={writing} />
             <AgentLogos marks={WEB_MARKS} />
           </div>
           <details className="ap__more">
@@ -188,6 +193,7 @@ export function AgentPromptBox({ g }: { g: Guide }) {
               <button
                 className="btn btn--ghost btn--sm ap__dl"
                 type="button"
+                disabled={writing}
                 onClick={() => downloadPrompt(g, web.text, "web-setup")}
               >
                 <I.Download /> .md
@@ -209,7 +215,7 @@ export function AgentPromptBox({ g }: { g: Guide }) {
             Add {g.product.name} OAuth to your project code
           </h3>
           <div className="ap__row">
-            <CopyPill text={code.text} />
+            <CopyPill text={code.text} writing={writing} />
             <AgentLogos marks={CODE_MARKS} />
           </div>
           <details className="ap__more">
@@ -257,6 +263,7 @@ export function AgentPromptBox({ g }: { g: Guide }) {
               <button
                 className="btn btn--ghost btn--sm ap__dl"
                 type="button"
+                disabled={writing}
                 onClick={() => downloadPrompt(g, code.text, "coding-agent")}
               >
                 <I.Download /> .md
