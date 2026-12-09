@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "../lib/api";
+import { SEED_GUIDES } from "../lib/seedGuides";
 import type { GuideListItem } from "../lib/types";
 import { Logo } from "./common";
 import * as I from "./Icons";
@@ -12,16 +13,29 @@ interface Props {
 
 const LEVELS = ["Trivial", "Easy", "Moderate", "Hard", "Very hard"];
 
+const key = (g: GuideListItem) => g.product.name.trim().toLowerCase();
+
+/** Built-in guides keep their order (live data replaces each one's details); guides not built in follow, oldest first. */
+function arrange(live: GuideListItem[]): GuideListItem[] {
+  const byName = new Map(live.map((g) => [key(g), g]));
+  const seeded = SEED_GUIDES.map((g) => byName.get(key(g)) ?? g);
+  const known = new Set(SEED_GUIDES.map(key));
+  const added = live
+    .filter((g) => !known.has(key(g)))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at));
+  return [...seeded, ...added];
+}
+
 // /guides: every guide anyone has created (latest per provider).
 export function GuidesView({ onHome, onOpenSaved }: Props) {
   const [saved, setSaved] = useState<GuideListItem[]>(
-    () => api.cachedGuides(api.SAVED_LIMIT) ?? [],
+    () => arrange(api.cachedGuides(api.SAVED_LIMIT) ?? []),
   );
 
   // Fetched on every visit, so a guide created a moment ago is listed.
   useEffect(() => {
     let alive = true;
-    api.listGuides(api.SAVED_LIMIT).then((items) => alive && setSaved(items));
+    api.listGuides(api.SAVED_LIMIT).then((items) => alive && setSaved(arrange(items)));
     return () => {
       alive = false;
     };
